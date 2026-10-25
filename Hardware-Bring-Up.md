@@ -1,0 +1,184 @@
+# Hardware bring-up
+
+The board has **not arrived yet**, and nothing in this project has run on real hardware. The firmware is written and host-tested, and the app is tested in JVM tests and against the [simulator](Simulator). Everything that depends on the real chips, the radio or the battery is still open.
+
+This page is the plan for the first run on the real board. It follows the bring-up checklist in [`firmware/README.md`](https://github.com/Tropaion/Drill_Balancer/blob/main/firmware/README.md#bring-up-checklist-hardware) (26 steps) and the app's first-run checklist in [`app/README.md`](https://github.com/Tropaion/Drill_Balancer/blob/main/app/README.md#first-run-on-real-hardware) (14 items). Every `TODO(hw)` marker in the firmware maps to one of the 26 steps.
+
+Keep a serial monitor open for all steps (from `firmware/`, with ESP-IDF exported; see [Getting started](Getting-Started)):
+
+```sh
+idf.py -p /dev/ttyACM0 monitor
+```
+
+## Overview
+
+```mermaid
+flowchart LR
+  A["Before power<br/>1-2"] --> B["Power, AXP2101<br/>3-7"]
+  B --> C["IMU, QMI8658<br/>8-15"]
+  C --> D["Sleep and wake<br/>16-21"]
+  D --> E["Display and UI<br/>22"]
+  E --> F["BLE and OTA<br/>23-26"]
+  F --> G["App on a phone<br/>14 items"]
+```
+
+## Before power
+
+**1. Battery polarity. Check this before you plug the cell in.**
+
+Measure the cell's connector with a multimeter and compare it with the BAT+/BAT- marking at the board's battery socket. LiPo connectors of the same shape (here MX1.25 / Micro JST 1.25) come wired both ways. **Reverse polarity destroys the AXP2101.** See [Hardware](Hardware).
+
+**2. First power-up on USB, without the battery.**
+
+Flash and check the log for these lines:
+
+- `DrillBalancer v...`
+- the PMU line with `battery absent ... VBUS on`
+- `QMI8658 6DOF 448.4 Hz`
+- `boot done`
+- no I2C errors
+
+## Power (AXP2101)
+
+| Step | Check | Code |
+|---|---|---|
+| 3. Rails | VCC3V3 (DCDC1) at 3.3 V and A3V3 (ALDO1) at 3.3 V. Compare the rail table at the top of `pmu.cpp` with Waveshare's board schematic. | `components/board/src/pmu.cpp` |
+| 4. Charging | Battery (after step 1) and USB connected; USB meter or ammeter in series with the cell. REG 0x61 reads 0x02 (50 mA precharge; the log says so if not). Constant current stays at no more than 400 mA (the cell allows 500 mA). Charging stops at about 25 mA and 4.2 V. Log, BLE status and UI show charging and charge-done. The cell does not get warm. | `pmu.cpp` |
+| 5. Fuel gauge at boot | Log `pmu_get_status()` for the first 10 s after a cold start and after a battery swap. The low-battery power-off is armed after 5 s; if the gauge reports nonsense for longer, raise the delay. Check that the burst reads of REG 00-01, 34-35 and 48-4A work: the logged battery voltage matches a meter on the cell, and the PWR key events of step 7 arrive. | `main/control.c` `BATTERY_SETTLE_MS`; `pmu.cpp` |
+| 6. Power-off | Measure how long VCC3V3 takes to drop after `pmu_power_off()`. With USB connected: does it stay off or come back? The PWR key turns it on again. | `components/power/src/power.c` `POWER_OFF_SETTLE_MS` |
+| 7. PWR key | Short press = sleep, 1.5 s hold = clean off, 4 s hold = hardware off. Power on with presses of about 0.5 s, 1.2 s and 2 s: the device must stay on (log: "ignored: power-on press"). | `main/control.c` `PWRKEY_BOOT_IGNORE_MS` |
+
+## IMU (QMI8658)
+
+| Step | Check | Code |
+|---|---|---|
+| 8. Byte order | Screen up, at rest: the raw Z word is about +8192 (0x2000), not byte-swapped. | `components/imu/src/imu.c`, CTRL1.BE |
+| 9. FIFO burst | Decoded FIFO samples read about 1 g at rest (burst read with ADDR_AI = 0). | `imu.c` |
+| 10. Data registers with FIFO running | The self-test passes while the FIFO streams. | `imu.c`, `imu_read` |
+| 11. Axis mapping | Accel: screen up gives +Z = +1 g, top edge up +Y = +1 g, right edge up +X = +1 g. Gyro: turning the device counter-clockwise (seen from the front) gives positive gyro Z. UI: in floor mode, lowering the right edge moves the bubble to the left; the calibration tiles name the edge that is really up. | `imu.c` `IMU_AXIS_MAP`; `components/ui/src/ui_logic.c` |
+| 12. FIFO gap filling | The logged count of interpolated samples is about 10 % of the samples read. The measured rate is accepted (within 10 % of 448.4 Hz). In normal running the log never shows `IMU lost: no new samples` or `FIFO read mode left on retry`. | `imu.c`; `main/sensor_task.c` `IMU_LOST_MS` |
+| 13. Partial FIFO read | Samples left unread stay queued (happens only if the 64-sample batch is smaller than the FIFO content, e.g. after a stall). | `imu.c` |
+| 14. Low-pass filter | Tune on a running drill (gyro 24 Hz / accel 12 Hz now): steady reading without too much lag. | `imu.c` |
+| 15. Gyro limit for the sensor calibration | Every pose of the six-side calibration is accepted. If a pose never turns green, raise the limit (0.1 rad/s now). | `components/level/include/accel_cal.h` `ACCEL_CAL_MAX_GYRO_RAD_S` |
+
+## Sleep and wake
+
+| Step | Check | Code |
+|---|---|---|
+| 16. WoM polarity | In deep sleep GPIO21 (IMU INT2) sits low and goes high on motion. INT2 is push-pull (with open-drain the RTC pull-down is the only pull). The device does not wake straight away (a latched interrupt would loop sleep/wake). | `components/imu/include/imu.h` `IMU_WAKE_LEVEL`; `power.c` |
+| 17. WoM threshold | Now 150 mg, accel at 21 Hz with 16-sample blanking. A light tap or picking the device up wakes it. A drill lying on a bench, or a bench being bumped, should not. | `power.c` `WAKE_ON_MOTION_MG`; `imu.c` |
+| 18. ALDO1 in sleep | Measure the sleep current with ALDO1 (A3V3, ES7210 mic ADC) on and off. If off saves current without upsetting the I2C bus, switch it off after `imu_enable_wake_on_motion()`. | `pmu.cpp` |
+| 19. Display and touch in sleep | The panel only goes to brightness 0; no SLPIN is sent because the BSP hides the panel handle. If the sleep current is too high, create the display with `bsp_display_new()` so `esp_lcd_panel_disp_sleep()` can be called. The CST9217 gets 0xD105 at 0x5A: check it is ACKed (no "Touch sleep command failed"), measure the sleep current with and without it, and check touch works after a motion wake. | `power.c` `display_off`, `touch_sleep` |
+| 20. IRQ lines in sleep | In deep sleep, press PWR and plug/unplug USB: AXP_IRQ (TCA9554 P5) and the TCA9554 INT stay high, and the sleep current does not step up. | `pmu.cpp` `pmu_prepare_sleep` |
+| 21. Current per state | Measure on the battery side, see the [record table](#measurements-to-record). | |
+
+## Display and UI
+
+**22. Visible area** (`components/ui/src/ui_priv.h`). The CO5300 must show the full inscribed circle, radius 233, centred, with nothing clipped at the rim. Check touch alignment with taps near the edge. In the settings list, the rows above and below the centred one are fully visible and their buttons easy to hit; a drag that starts on a label or a gap scrolls.
+
+Also compare the screen with the preview renders on [Using the device](Using-the-Device). The renders are 32-bit colour; the panel runs RGB565.
+
+## BLE and OTA
+
+| Step | Check | Code |
+|---|---|---|
+| 23. Pairing and link policy | Pair with `db_client.py pair`: the passkey shows on the screen. Run `stream`, `get-config`, `set-config`. A factory reset (`cmd factory-reset --yes`) drops the link and the PC must pair again. A scanner app that connects and does nothing is dropped after 60 s, and the device still goes to sleep. Repeated pairing: forget the device on the phone and pair again; a cancelled or wrong passkey must only cost another pairing (NimBLE deletes the old bond before the new pairing has succeeded). | `components/ble/src/ble_service.c` |
+| 24. OTA throughput | A full OTA without NACKs or resends while flash sectors are erased (do the NimBLE ACL/msys buffers absorb 32 chunks in flight?). Note the KB/s. | `ble_service.c` |
+| 25. Rollback | OTA a good image: it confirms itself (`image confirmed`) and survives a reboot. Then OTA an image whose self-test fails on purpose: it rolls back after about 5 s (IMU and PMU checks are retried that long). | `main/app_main.c` |
+| 26. Stack high-water marks | `uxTaskGetStackHighWaterMark()` for the NimBLE host task (6144 B) after a config write and a full OTA; the sensor task (4096 B) after a sensor calibration and an IMU re-init; the control task (6144 B) after a calibration finish and a factory reset. | `ble_service.c`, `main/sensor_task.c`, `main/control.c` |
+
+See [BLE protocol](BLE-Protocol) and [Firmware update (OTA)](Firmware-Update-OTA).
+
+## The app on a real phone
+
+From `app/README.md`, "First run on real hardware". None of this could be checked without a phone and a board:
+
+1. **Permissions and switches:** the permission request, "denied for good" leading to app settings, the enable-Bluetooth dialog, location services on Android 8-11, the screen updating when Bluetooth is toggled in the quick settings.
+2. **Scan:** found by name or by the service UUID in the scan response; devices age out after 10 s; scanning stops in the background or when a connection starts.
+3. **Connect:** timeout and retries, MTU 247, 2M PHY and connection priority (Nordic log, tag `DrillBalancerBle`), service validation, notifications for angle (10 Hz), status and battery.
+4. **Long config read and write:** the read (continued with Read Blob) parses; a save with many changed keys (a long write) is applied once.
+5. **Pairing:** the system passkey dialog on the first protected action; a correct code continues the action; a wrong code or a cancelled dialog shows "Pairing failed"; the `{}` probe write succeeds after pairing.
+6. **Stale bond:** factory-reset from the app, reconnect, try a protected action. Note which GATT status Android reports and whether the app shows the "remove the pairing" steps.
+7. **Status 0x85** on the command characteristic (the device's BAD_ARG, Android's GATT_ERROR elsewhere): a real phone error must not show as "bad argument".
+8. **Live data:** mode tabs, zero / clear zero, colours against the device screen, the NO SENSOR panel, yaw drift warning.
+9. **Calibration:** sensor tile progress and result, mount sample count ("255+"), the -3 "redo the mount calibration" result, cancellation when the link drops.
+10. **Settings:** every field saves; `ble=false` disconnects with the right message; cross-field fixups.
+11. **Power commands:** sleep, power off, reboot (the app reconnects about 4 s after the device is back), factory reset.
+12. **Firmware update:** file picker, image checks, throughput, cancel (ABORT), screen stays on, reboot and reconnect with the new version, a failed update leaves the old firmware running.
+13. **Reconnect:** out of range and back ("Reconnecting…", backoff 1, 2, 4, 8, 15 s, then the connect screen).
+14. **Lifecycle:** rotation during live view, calibration and update; Back on Android 11 or older ends the link; on Android 12+ it stays until the process ends.
+
+An end-to-end test of the app on a real phone against the [simulator](Simulator) is in progress. It can cover the phone side of these items, but the simulator differs from the board in radio, timing and some pairing error codes, and it does not simulate rollback. MTU, PHY, throughput, the board's pairing behaviour and rollback still need the board.
+
+## `TODO(hw)` markers by component
+
+27 markers in `firmware/components` and `firmware/main`. Find them with:
+
+```sh
+grep -rn "TODO(hw)" firmware/components firmware/main
+```
+
+| Component | File | What | Step |
+|---|---|---|---|
+| level | `components/level/include/accel_cal.h` | gyro limit < 0.1 rad/s during the sensor calibration | 15 |
+| board | `components/board/src/pmu.cpp` | register auto-increment for burst reads | 5 |
+| board | `pmu.cpp` | ALDO1 in sleep | 18 |
+| board | `pmu.cpp` | IRQ lines in sleep | 20 |
+| imu | `components/imu/src/imu.c` | byte order (CTRL1.BE) | 8 |
+| imu | `imu.c` | FIFO burst without auto-increment | 9 |
+| imu | `imu.c` | data registers with the FIFO running | 10 |
+| imu | `imu.c` | axis map (identity until checked) | 11 |
+| imu | `imu.c` | gap-fill ratio, about 10 % expected | 12 |
+| imu | `imu.c` | partial FIFO read | 13 |
+| imu | `imu.c` | LPF tuning | 14 |
+| imu | `imu.c` | wake-on-motion, tap/bench | 17 |
+| power | `components/power/src/power.c` | INT2 push-pull vs open-drain | 16 |
+| power | `power.c` | WoM threshold | 17 |
+| power | `power.c` | touch sleep command 0xD105 | 19 |
+| power | `power.c` | display SLPIN | 19 |
+| power | `power.c` | `POWER_OFF_SETTLE_MS` | 6 |
+| ui | `components/ui/src/ui_priv.h` | visible circle r = 233 | 22 |
+| ui | `components/ui/src/ui_logic.c` | calibration tile labels | 11 |
+| ui | `ui_logic.c` | bubble direction | 11 |
+| ble | `components/ble/src/ble_service.c` | ACL/msys buffers during OTA | 24 |
+| ble | `ble_service.c` | repeated pairing | 23 |
+| ble | `ble_service.c` | host task stack high-water mark | 26 |
+| main | `main/control.c` | control task stack | 26 |
+| main | `main/control.c` | `BATTERY_SETTLE_MS` | 5 |
+| main | `main/control.c` | `PWRKEY_BOOT_IGNORE_MS` / ONLEVEL eFuse | 7 |
+| main | `main/sensor_task.c` | sensor task stack | 26 |
+
+## Measurements to record
+
+None of these have been measured yet. Copy the table into an issue or this wiki and fill it in.
+
+| Quantity | Condition | Expected / target | Measured |
+|---|---|---|---|
+| VCC3V3, A3V3 | running | 3.3 V each | to be measured |
+| Charge current | constant-current phase | at most 400 mA | to be measured |
+| Charge termination | end of charge | about 25 mA at 4.2 V | to be measured |
+| Cell temperature | while charging | not warm | to be checked |
+| VCC3V3 fall time | after `pmu_power_off()` | within `POWER_OFF_SETTLE_MS` (1000 ms) | to be measured |
+| IMU sample rate | running | within 10 % of 448.4 Hz | to be measured |
+| Interpolated samples | running | about 10 % | to be measured |
+| Current, ACTIVE | 100 % brightness, BLE connected | | to be measured |
+| Current, ACTIVE | 100 % brightness, no BLE link | | to be measured |
+| Current, DIM | 20 % brightness | | to be measured |
+| Current, deep sleep | with and without ALDO1, touch sleep | | to be measured |
+| Current, power-off | | µA range | to be measured |
+| Battery runtime | from the currents above | | to be estimated |
+| WoM sensitivity | tap, pick-up, bench bump | wakes on tap/pick-up, not on bench | to be checked |
+| OTA throughput | full image, MTU 247, 2M PHY if negotiated | | to be measured |
+| Stack high-water marks | NimBLE host, sensor, control | above zero with margin | to be measured |
+| Angle accuracy | against a spirit level at 0° and 90°, after mount calibration | no target set in the repo yet | to be measured |
+| Steadiness | drill held still, motor at full speed | no target set in the repo yet | to be measured |
+
+No accuracy or steadiness figure exists yet, neither as a measured result nor as a target in the code or READMEs.
+
+## Related pages
+
+- [Hardware](Hardware): parts, pins, battery
+- [Getting started](Getting-Started): build, flash, monitor
+- [Power and sleep](Power-and-Sleep): what steps 16-21 test
+- [Calibration](Calibration): needed for the accuracy check
+- [Roadmap](Roadmap): where bring-up fits

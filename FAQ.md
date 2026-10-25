@@ -1,0 +1,160 @@
+# FAQ
+
+Short answers. Each one links to the page with the details. Answers only
+say what the code does; where something needs the real board, it says so.
+
+## Status
+
+**Can I use it on a drill today?**
+Not yet in a proven way. The board has not arrived, and nothing has run on
+real hardware. The firmware and app are written and tested on a PC and in
+the [Simulator](Simulator). First comes the
+[hardware bring-up](Hardware-Bring-Up).
+
+**Is there a ready-made APK or firmware binary?**
+No. Build both from source: [Getting started](Getting-Started). The release
+APK build is unsigned; there is no signing config and no release channel
+yet.
+
+**Does it work on another board?**
+The firmware targets the Waveshare ESP32-S3-Touch-AMOLED-1.75-B through its
+BSP and uses that board's IMU, PMU, touch and pin-out. Other boards are not
+supported. See [Hardware](Hardware).
+
+## Accuracy
+
+**How accurate is it?**
+*To be measured.* Accuracy against a spirit level and steadiness with the
+motor running have not been measured yet. The screen shows tenths of a
+degree.
+
+**What do I have to do for good readings?**
+Run the sensor calibration, then the mount calibration. Without them the
+firmware assumes an ideal sensor and a drill axis exactly along -Z of the
+board. See [Calibration](Calibration).
+
+**Does it work while the motor runs?**
+It is designed to. The IMU has an on-chip low-pass filter, and the fusion
+filter trusts the accelerometer less the further its reading is from 1 g
+(no correction at all at 0.25 g off). How steady the reading is on a
+running drill, and whether the filter needs tuning, is a bring-up item.
+
+**Why does left/right (yaw) drift?**
+The IMU has an accelerometer and a gyroscope but no compass. Yaw comes from
+the gyroscope only, relative to your zero, so it drifts over time. After 60
+s (setting *Yaw drift warning after*, 10..600 s) the device shows "Yaw
+drifts: tap to re-zero". See [Using the device](Using-the-Device#wall-horizontal-holes).
+
+**Why is there no yaw?**
+Yaw only shows after a zero, and only while the bit is within 60° of
+horizontal. It also needs a new zero after the sensor restarted.
+
+**Why did my zero disappear?**
+The zero is kept in memory only. It is cleared by a reboot or a wake from
+deep sleep, by switching between floor/ceiling and wall/angle mode, by a new
+calibration, by *Clear zero* and by a factory reset. See
+[Using the device](Using-the-Device#zero).
+
+**Which mode for a ceiling hole?**
+Floor / ceiling mode. The bubble moves towards the higher side for both.
+
+## Power and battery
+
+**How long does the battery last?**
+*To be measured.* The current in each state (active, dim, deep sleep, off)
+has not been measured yet, so there is no runtime figure. See
+[Power and sleep](Power-and-Sleep#to-be-measured).
+
+**Does it wake up when I pick up the drill?**
+That is the design: in deep sleep the IMU watches for motion (150 mg
+threshold) and wakes the ESP32 on GPIO21. Whether picking up the drill
+wakes it reliably, and a bump on the bench does not, is still to be tested
+and tuned on the real board.
+
+**Why doesn't the PWR key wake it from sleep?**
+On this board the PMU's interrupt line only reaches the I/O expander, not a
+pin that can wake the ESP32. Move the device to wake it. Or hold PWR for 4 s
+(hardware off) and press it again. See
+[Power and sleep](Power-and-Sleep#pwr-key).
+
+**Why does it not go to sleep?**
+Deep sleep is blocked while USB power is present, during a firmware update
+or a calibration, and for 10 minutes after a paired phone wrote something
+(pairing counts). The screen still dims. See
+[Power and sleep](Power-and-Sleep#what-blocks-deep-sleep).
+
+**Why did the screen dim while I was drilling?**
+Holding the drill steady is not activity. Only touches, a BLE connection,
+BLE writes and pairing, turning the device (faster than 0.3 rad/s),
+plugging USB in or out and the PWR key are. Raise *Dim
+after* (5..600 s) if it dims too early. Counting vibration as activity is
+an idea on the [Roadmap](Roadmap).
+
+**Does it switch itself off?**
+Yes. After 60 minutes in deep sleep (setting *Power off after sleep*, 0 =
+never) it powers off, and below 5 % battery (not charging, no USB) it powers
+off at once. Turn it on again with the PWR key.
+
+**What is the charge current?**
+The firmware sets 400 mA constant current, 25 mA termination and 4.2 V for
+the 1000 mAh cell. The real charging behaviour is still to be checked. See
+[Hardware](Hardware#battery).
+
+## Phone and Bluetooth
+
+**Is there an iPhone app?**
+No. There is only the [Android app](Android-App). The BLE protocol is fully
+documented in [BLE protocol](BLE-Protocol), so another client could be
+written. On a PC you can use `firmware/tools/ble/db_client.py`.
+
+**Do I need the app?**
+No. Everything for daily use is on the device: modes, zero, the main
+settings and both calibrations. Two settings are app-only (or
+`db_client.py`): *Dimmed brightness* and *Yaw drift warning after*.
+Firmware updates over the air also need the app or `db_client.py`; the
+alternative is USB.
+
+**Why does the app ask me to pair?**
+Reading is open, but every change (settings, mode, zero, calibration,
+commands, firmware update) needs a link paired with the 6-digit passkey
+shown on the device. See [Android app](Android-App#pairing).
+
+**Can two phones connect at once?**
+No. The device allows one connection at a time. More than one phone can be
+paired with it. When the bond store is full, a new passkey pairing replaces
+the oldest bond.
+
+**After a factory reset my phone cannot connect properly.**
+The device has forgotten every phone. Remove `DrillBalancer-XXXX` in the
+phone's Bluetooth settings and pair again. The app shows these steps.
+
+**I switched Bluetooth off on the device. How do I get it back?**
+On the device: Settings -> Bluetooth switch. The app cannot reach a device
+with Bluetooth off.
+
+## Updates
+
+**How do I update the firmware?**
+Over USB with `idf.py flash` ([Getting started](Getting-Started)), or over
+BLE from the app or `db_client.py`
+([Firmware update (OTA)](Firmware-Update-OTA)).
+
+**What if an update goes wrong?**
+The image is checked (size, SHA-256, project name) before it is made
+bootable. After the reboot the new firmware must pass a self-test (display,
+IMU and PMU) or the bootloader goes back to the old image. A cancelled or
+broken transfer keeps the current firmware. The rollback path has not been
+tested on a real board yet.
+
+## Development
+
+**Can I try it without the board?**
+Yes, with the PC [Simulator](Simulator): it runs the firmware's own logic on
+Linux, appears to the app as a real `DrillBalancer-XXXX`, and has a web
+panel with a copy of the screen. There is also a UI preview that renders the
+device screens to PNG. See [Development and testing](Development-and-Testing).
+
+**How fast does it update?**
+The IMU samples at 448.4 Hz. The sensor task publishes a reading every 20 ms
+(50 Hz), the UI takes a new reading about 15 times a second (every 66 ms),
+and BLE sends angles at 10 Hz.
