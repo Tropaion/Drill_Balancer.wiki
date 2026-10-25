@@ -108,7 +108,7 @@ From `app/README.md`, "First run on real hardware". None of this could be checke
 13. **Reconnect:** out of range and back ("Reconnecting…", backoff 1, 2, 4, 8, 15 s, then the connect screen).
 14. **Lifecycle:** rotation during live view, calibration and update; Back on Android 11 or older ends the link; on Android 12+ it stays until the process ends.
 
-An end-to-end test of the app on a real phone against the [simulator](Simulator) is in progress. It can cover the phone side of these items, but the simulator differs from the board in radio, timing and some pairing error codes, and it does not simulate rollback. MTU, PHY, throughput, the board's pairing behaviour and rollback still need the board.
+The app has been tested end to end on a real phone against the [simulator](Simulator). That covers the phone side of these items, but the simulator differs from the board in radio, timing and some pairing error codes, and it does not simulate rollback. MTU, PHY, throughput, the board's pairing behaviour and rollback still need the board.
 
 ## `TODO(hw)` markers by component
 

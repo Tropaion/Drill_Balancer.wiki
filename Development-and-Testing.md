@@ -42,10 +42,10 @@ Generated and local files are gitignored: `firmware/build/`, `firmware/build-*/`
 | Firmware host tests | `firmware/` | cmake + ctest, [below](#firmware-host-tests) | 11 suites, 269 cases | ESP-IDF tree (Unity, cJSON, mbedtls), cmake, ninja, gcc |
 | UI preview | `firmware/` | `cmake --build build-test-all --target ui_preview_png` | 31 screens, 49 touch/flow checks | the above, plus `managed_components/lvgl__lvgl` and python3 |
 | Python BLE client | `firmware/tools/ble` | `python3 -m unittest test_db_client` | 17 tests (one of them runs the codec self-check) | python3 only |
-| Simulator | `firmware/tools/sim` | `.venv/bin/python -m unittest discover -s tests` | 89 tests | venv, ESP-IDF tree; `dbus-daemon` and a built `drillbalancer.bin` optional |
-| Android app | `app/` | `./gradlew testDebugUnitTest` | 264 tests, incl. 54 in the screenshot test classes | Android SDK 37, JDK 17+ |
+| Simulator | `firmware/tools/sim` | `.venv/bin/python -m unittest discover -s tests` | 90 tests | venv, ESP-IDF tree; `dbus-daemon` and a built `drillbalancer.bin` optional |
+| Android app | `app/` | `./gradlew testDebugUnitTest` | 272 tests, incl. 54 in the screenshot test classes | Android SDK 37, JDK 17+ |
 
-The firmware, `db_client.py`, UI preview and simulator sizes are counted from the test sources. The Android figure is from the last local test report (2026-10-25: 264 passed, 0 failed, about 15 s of test time without Gradle start-up). The app tests are still being extended during the phone test, so these numbers will move.
+The firmware, `db_client.py`, UI preview and simulator sizes are counted from the test sources. The Android figure is from the last local test report (2026-10-25: 272 passed, 0 failed).
 
 ## Firmware host tests
 
@@ -140,7 +140,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt   # once
 
 | File | Tests |
 |---|---|
-| `test_ble.py` | 20 |
+| `test_ble.py` | 21 |
 | `test_web.py` | 14 |
 | `test_ota.py` | 12 |
 | `test_commands.py` | 9 |
@@ -150,7 +150,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt   # once
 | `test_calibration.py` | 5 |
 | `test_status.py` | 5 |
 | `test_core.py` | 4 |
-| **Total** | **89** |
+| **Total** | **90** |
 
 - No Bluetooth is needed. The BLE wire test starts one private `dbus-daemon` and is skipped if that is missing.
 - `FirmwareImageOtaTest` is skipped unless `firmware/build/drillbalancer.bin` exists.

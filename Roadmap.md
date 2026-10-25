@@ -6,8 +6,8 @@ Where the project stands, what comes next, and ideas for later.
 
 - **The board has not arrived yet. Nothing has run on real hardware.**
 - The firmware (version 0.1.0) is written, builds locally and passes its host tests (11 suites, 269 cases).
-- The Android app (version 0.1.0) is written and passes its JVM tests (264 in the last local run, including 54 screenshot tests).
-- The PC [simulator](Simulator) runs the firmware's own logic and passes its 89 tests. An end-to-end test of the app on a real phone against the simulator is in progress.
+- The Android app (version 0.1.0) is written and passes its JVM tests (272 in the last local run, including 54 screenshot tests).
+- The PC [simulator](Simulator) runs the firmware's own logic and passes its 90 tests. The app has been tested end to end on a real phone against the simulator: scan, pairing, live values, settings and their conflicts, both calibrations, OTA (about 100 KiB/s at MTU 517; the board will use 247) and the fault cases. The bugs it found are fixed.
 - There is no CI, no release APK and no published firmware binary yet.
 
 <p>
@@ -29,12 +29,12 @@ Where the project stands, what comes next, and ideas for later.
 | **M4 Auto-off**: dim, deep sleep, wake-on-motion, AXP2101 off | yes | `test_power_fsm`, simulator | WoM polarity and threshold (150 mg now), ALDO1, display and touch sleep, IRQ lines, current per state (steps 16-21) |
 | **M5 BLE GATT** | yes | `test_ble_codec` (29), `db_client.py` tests, simulator over BlueZ | pairing on the board, 60 s idle drop, repeated pairing (step 23) |
 | **M6 BLE OTA** | yes | `test_ota_proto` (38), `test_db_client` (17), simulator OTA with a real image, app `OtaClientTest` and `FakeOtaDeviceTest` | throughput and NACKs (step 24), rollback (step 25), stack high-water marks (step 26) |
-| **M7 Android app** | yes | 264 JVM tests incl. 54 screenshot tests; phone against the simulator in progress | the app's 14-item first-run checklist |
+| **M7 Android app** | yes | 272 JVM tests incl. 54 screenshot tests; phone against the simulator done | the app's 14-item first-run checklist |
 
 ```mermaid
 flowchart LR
   W[Written<br/>M0-M7] --> H[Host-tested<br/>and simulated]
-  H --> P[Phone against<br/>simulator<br/>in progress]
+  H --> P[Phone against<br/>simulator<br/>done]
   P --> B[Board bring-up<br/>26 steps]
   B --> M[Measurements<br/>written down]
   M --> R[First release]
@@ -58,7 +58,6 @@ Every `TODO(hw)` constant gets confirmed or changed from these results.
 Also on the list:
 
 - Confirm that the post-OTA rollback works on the board (the simulator does not cover it).
-- Finish the phone test against the simulator and update the READMEs with what it found.
 
 ## Later
 

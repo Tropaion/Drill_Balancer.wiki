@@ -7,8 +7,8 @@ Nordic Android-BLE-Library). Package `dev.drillbalancer`, version 0.1.0.
 
 > **Status:** the app is written and passes its JVM tests (unit, Robolectric
 > and Roborazzi screenshot tests). It has not been used with a real board,
-> because there is none yet. An end-to-end test on a real phone against the
-> PC [Simulator](Simulator) is in progress. The app README's
+> because there is none yet. It has been tested end to end on a real phone
+> against the PC [Simulator](Simulator). The app README's
 > "First run on real hardware" checklist (14 items) is still open.
 >
 > The screenshots below are the committed Roborazzi reference images
@@ -179,7 +179,10 @@ How editing works:
   then reads the settings back and shows "Saved."
 - *Discard* drops your edits; *Reload* reads the device again.
 - If the device rejects a combination (ATT 0x82), the app reloads and keeps
-  your edits on top.
+  your edits on top. When the settings were changed on the device meanwhile,
+  it says so and names any field it moved to fit them ("Near band (amber) is
+  now 4.00°"), then either "Check your changes and tap Save again." or
+  "Nothing is left to save."
 - The settings are not pushed by the device, so the tab re-reads them every
   time you open it. Edits survive tab switches; Back with unsaved edits
   goes to Live instead of dropping them.
@@ -230,7 +233,9 @@ result messages: [Calibration](Calibration).
    (`firmware/build/drillbalancer.bin`). Copy it to the phone first.
 3. The app checks the file before sending anything: ESP image magic, size
    up to 6 MiB, chip ESP32-S3, app descriptor, project name
-   `drillbalancer`. It shows version, project, build date, ESP-IDF version,
+   `drillbalancer`, and that the file is as long as its segment table says
+   (a file cut off in copying is refused). It shows version, project, build
+   date, ESP-IDF version,
    size and the start of the SHA-256. It warns if the device already runs
    that version.
 4. *Install `<version>`*. Progress shows percent, bytes sent, speed and
@@ -241,7 +246,10 @@ result messages: [Calibration](Calibration).
    the expected one, the device may have rolled back to the old image.
 
 *Cancel* or Back asks "Stop the update?" ("The device keeps its current
-firmware."). Cancelling works until the app has sent FINISH. Protocol,
+firmware."). Cancelling works until the app has sent FINISH. If the
+connection drops before FINISH, the device stops the update and the app
+fails at once ("The connection dropped during the transfer…"); start it
+again after the app has reconnected. Protocol,
 checks and rollback: [Firmware update (OTA)](Firmware-Update-OTA).
 
 ## Connection behaviour

@@ -46,12 +46,13 @@ Rollback is enabled in the bootloader (`CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y`
    2. size at most 6 MiB;
    3. chip id `0x0009` (ESP32-S3);
    4. app descriptor magic `0xABCD5432` at offset 32;
-   5. project name `drillbalancer`.
+   5. project name `drillbalancer`;
+   6. the file is at least as long as its segment table says (segments, padding, checksum and the appended SHA-256). A file cut off in copying gets "The file is cut off: it has N bytes, but the image needs at least M." and cannot be installed.
 
    It then shows version, project, build date and time, ESP-IDF version, size and the start of the SHA-256. If the device already runs that version, it warns you.
 5. Tap *Install <version>*. The app pairs first if needed (see [BLE protocol](BLE-Protocol#security-pairing-and-bonding)).
 6. The transfer runs: "Starting the update…", then "Sending <version>" with percent, bytes sent, speed and time left, then "The device checks the image…". The phone screen stays on. The device shows an "Updating NN %" overlay with "Do not switch off".
-7. *Cancel* or Back asks "Stop the update?". Stopping sends ABORT; the device keeps its current firmware. Cancelling works only until FINISH has been sent.
+7. *Cancel* or Back asks "Stop the update?". Stopping sends ABORT; the device keeps its current firmware. Cancelling works only until FINISH has been sent. If the link drops before FINISH, the device ends the transfer and the app fails at once with "The connection dropped during the transfer, so the device stopped the update."; tap *Try again* once it has reconnected.
 8. After the device accepts the image: "Device is rebooting". The app waits up to 10 s for the link to drop, then up to 90 s to reconnect.
 9. "Update complete" shows the version the device now reports. If it reports a different version than expected, the app says it may have rolled back to the old image.
 

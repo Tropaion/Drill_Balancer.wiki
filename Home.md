@@ -17,8 +17,8 @@ photos of the device.*
 > - The firmware is written, builds with ESP-IDF 5.5.1 and passes its host
 >   tests on a PC (11 test suites, 269 test cases).
 > - The Android app is written and passes its JVM tests (unit, Robolectric
->   and Roborazzi screenshot tests). An end-to-end test on a real phone
->   against the PC simulator is in progress.
+>   and Roborazzi screenshot tests). It has been tested end to end on a real
+>   phone against the PC simulator.
 > - Every hardware-dependent detail (axis directions, wake-on-motion,
 >   current draw, charging, panel visible area, OTA speed) is still to be
 >   checked. See [Hardware bring-up](Hardware-Bring-Up).

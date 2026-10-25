@@ -4,7 +4,7 @@
 
 It is not an emulator of the ESP32. It runs the firmware's **hardware-independent C code**, compiled for the PC, and replaces the ESP glue and the hardware with Python.
 
-> Status: the board has not arrived yet, so the simulator is the only "device" anything has run against. It has its own test suite (89 tests, no Bluetooth needed). The Android app is being tested end to end on a real phone against it. It does not replace the [hardware bring-up](Hardware-Bring-Up): radio, timing, the sensor's real noise and the post-OTA self-test differ (see [Differences from the board](#differences-from-the-board)).
+> Status: the board has not arrived yet, so the simulator is the only "device" anything has run against. It has its own test suite (90 tests, no Bluetooth needed). The Android app has been tested end to end on a real phone against it. It does not replace the [hardware bring-up](Hardware-Bring-Up): radio, timing, the sensor's real noise and the post-OTA self-test differ (see [Differences from the board](#differences-from-the-board)).
 
 ## How it is built
 
@@ -239,7 +239,7 @@ cd firmware/tools/sim
 - The tests run without Bluetooth: the core and physics, every characteristic and command, calibration, power, OTA, the BLE layer (with BlueZ calls recorded, plus one private D-Bus daemon) and the web panel.
 - The BLE wire test is skipped if `dbus-daemon` is missing. The test with a real firmware image is skipped unless `firmware/build/drillbalancer.bin` exists.
 - Packets are decoded with `tools/ble/db_client.py`, which was written against the C structs independently of the simulator.
-- The suite has 89 test methods across the ten `tests/test_*.py` files.
+- The suite has 90 test methods across the ten `tests/test_*.py` files.
 
 More on all test suites: [Development and testing](Development-and-Testing).
 
