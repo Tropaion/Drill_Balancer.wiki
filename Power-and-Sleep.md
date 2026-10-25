@@ -4,10 +4,11 @@ The device dims when you leave it alone, goes to deep sleep a little later,
 wakes when you move it, and finally powers itself off. This page explains
 the rules and the timings.
 
-> **Status:** the state machine is host-tested (`test_power_fsm`, 43 cases)
+> **Status:** the state machine is host-tested (`test_power_fsm`, 56 cases)
 > and runs in the [Simulator](Simulator). None of it has run on the real
 > board. Current draw in every state, and therefore battery runtime, is *to
-> be measured*. The wake-on-motion threshold is a first guess to be tuned.
+> be measured*. The wake-on-motion threshold and the vibration detector's
+> threshold are first guesses to be tuned.
 
 ## The four states
 
@@ -58,14 +59,56 @@ the other value along; a BLE config write that breaks the rule is rejected
 - A BLE connection, any GATT write (OTA chunks included) and a successful
   pairing.
 - Turning the device faster than 0.3 rad/s (about 17°/s), measured by the
-  gyroscope after bias correction.
+  gyroscope after bias correction, while the accelerometer is calm.
 - Plugging USB in or out.
 - A PWR key press (short or long).
+- A running drill (vibration), but only for up to 3 min after the last of
+  the above. See [Vibration while drilling](#vibration-while-drilling).
 
 Charge start and charge done are **not** activity.
 
-Holding the drill still while drilling does not count, so the screen can
-dim during a long hole. See [Roadmap](Roadmap) for an idea about that.
+### Vibration while drilling
+
+You hold the drill still on purpose while it drills, so the gyroscope rule
+above does not fire. The motor's vibration does count:
+
+- **Detector** (`vibration.c`): every accelerometer sample goes through a
+  6 Hz high-pass, which removes gravity, turning and walking. A 0.5 s window
+  is *shaking* when at least half its samples are above 0.05 g. Three
+  shaking windows in a row (1.5 s) read *running*; four calm ones (2 s) read
+  *quiet*. Single knocks and hammer blows on the bench stay quiet.
+- **Hold** (`power_fsm.c`): while the detector reads running, the device
+  stays ACTIVE, but only up to 3 min after the last real activity (a touch,
+  a BLE write, a key press, moving the device). Vibration does not extend
+  that time. Moving to the next hole or a tap starts it again. A screen that
+  dimmed brightens when the motor starts within the 3 min.
+- **Turning while it vibrates does not count**, because a running motor can
+  shake the gyroscope past 0.3 rad/s by itself. A turn counts only when its
+  own 20 ms of samples and its 0.5 s window are both calm (below half
+  shaking). This does not wait for the *quiet* verdict, so moving to the
+  next hole counts from the first calm window after the motor stops (on the
+  board, once the motor has spun down). A turn whose window is still open,
+  for example right after a boot or right after the motor stopped, counts
+  when that window closes calm.
+
+Worst cases with the default timings (dim 30 s, sleep 120 s):
+
+| Situation | Dims after | Sleeps after |
+|---|---|---|
+| Put away in a running van or next to a running machine | at most 3:30 min after it was last touched or moved | at most 5:00 min |
+| In a van that stops and turns (a turn while it stands is movement) | at most 3:30 min after the last such turn, so never if they come more often | at most 5:00 min after it, so never if they come more often |
+| Woken by motion in a vibrating van (no touch) | 0:30 min, as without the feature | 2:00 min, as without it |
+| No vibration | 0:30 min | 2:00 min |
+
+- A wake on motion is a reboot, not activity, so it never starts the 3 min.
+  Woken straight into drilling, the screen can still dim once; a tap fixes
+  it.
+- The low-battery power-off is checked first, so vibration never delays it.
+- An existing limit, not caused by this: in a vehicle that shakes the device
+  past the 150 mg wake threshold, it wakes again right after each sleep, so
+  it cycles at about 2 min awake per wake and the off timer never runs out.
+  That is a bring-up check (step 14, together with the van that stops and
+  turns).
 
 ## What blocks deep sleep
 
@@ -73,7 +116,8 @@ The device dims as usual, but does not enter deep sleep on its own while:
 
 - a firmware update (OTA) is running;
 - a calibration is running (it is cancelled after `sleep_s` + 5 min of no
-  activity, so this cannot last forever);
+  activity, so this cannot last forever; a running drill can push that back
+  by at most 3 min);
 - a paired (authenticated) BLE link has written something in the last
   10 minutes. Pairing counts as a write, so pairing keeps the device awake
   for about 10 minutes. A link that only reads or listens does not block
@@ -190,6 +234,11 @@ Bring-up step 21 measures the current on the battery side for:
 - power-off (should be in the µA range).
 
 These numbers will give the battery runtime. They do not exist yet.
+
+Bring-up step 14 tunes the vibration detector: the drill held still must
+read *running* in nearly every window, handling, walking and the bench must
+not, and a device put away in a running vehicle must sleep within 3 min +
+`sleep_s`.
 
 ## Related pages
 

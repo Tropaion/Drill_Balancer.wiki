@@ -198,8 +198,10 @@ round panel.
 ## Power
 
 The screen dims after 30 s and the device goes to deep sleep after 120 s
-without activity (defaults). Moving the device wakes it. Details, including
-the PWR key, are in [Power and sleep](Power-and-Sleep).
+without activity (defaults). Moving the device wakes it. A running drill
+held still keeps the screen on, for up to 3 min after you last touched or
+moved the device. Details, including the PWR key, are in
+[Power and sleep](Power-and-Sleep).
 
 ## Related pages
 

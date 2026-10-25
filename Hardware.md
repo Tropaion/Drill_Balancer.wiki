@@ -152,6 +152,9 @@ in [Hardware bring-up](Hardware-Bring-Up).
   tuning on a running drill.
 - Wake-on-motion polarity and threshold (does picking up the drill wake it,
   does a bump on the bench not?).
+- The vibration detector's threshold for keeping the screen on while
+  drilling (a running drill held still must count, handling and the bench
+  must not).
 - Sleep current with ALDO1, touch sleep and display sleep; power-off current.
 - The visible circle of the panel (radius 233 px assumed) and touch
   alignment at the edge.

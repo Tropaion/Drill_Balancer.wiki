@@ -24,9 +24,10 @@ supported. See [Hardware](Hardware).
 ## Accuracy
 
 **How accurate is it?**
-*To be measured.* Accuracy against a spirit level and steadiness with the
-motor running have not been measured yet. The screen shows tenths of a
-degree.
+*To be measured.* The targets are an error of at most 0.2° against a
+spirit level after a mount calibration, and a reading that stays within
+±0.3° while the motor runs at full speed. Neither has been measured yet.
+The screen shows tenths of a degree.
 
 **What do I have to do for good readings?**
 Run the sensor calibration, then the mount calibration. Without them the
@@ -84,11 +85,24 @@ or a calibration, and for 10 minutes after a paired phone wrote something
 [Power and sleep](Power-and-Sleep#what-blocks-deep-sleep).
 
 **Why did the screen dim while I was drilling?**
-Holding the drill steady is not activity. Only touches, a BLE connection,
-BLE writes and pairing, turning the device (faster than 0.3 rad/s),
-plugging USB in or out and the PWR key are. Raise *Dim
-after* (5..600 s) if it dims too early. Counting vibration as activity is
-an idea on the [Roadmap](Roadmap).
+A running drill counts as activity, but only for 3 minutes after you last
+touched or moved the device; moving to the next hole (once the motor has
+stopped) or a tap starts the 3 minutes again. So a very long hole held still can dim. Right after the
+device woke from sleep, if you start drilling straight away, it can also
+dim once; a tap fixes it. The vibration threshold is still to be tuned on
+the board, so a very smooth drill may not be detected yet. Raise *Dim
+after* (5..600 s) if it dims too early. See
+[Power and sleep](Power-and-Sleep#vibration-while-drilling).
+
+**Will vibration in my van keep it awake?**
+Not by itself. Vibration only counts for 3 minutes after the last touch or
+movement, so a device put away in a running van dims at most 3:30 min and
+sleeps at most 5 min after you last handled it (with the default timings).
+A turn while the van stands, at a traffic light for example, counts as
+moving the device, so on a drive with many stops and turns it can stay
+awake; hold the PWR key 1.5 s to switch it off for the drive. Strong
+shaking can still wake it from sleep by motion; a wake by motion alone is
+not activity, so it dims after 30 s and sleeps after 2 min again.
 
 **Does it switch itself off?**
 Yes. After 60 minutes in deep sleep (setting *Power off after sleep*, 0 =

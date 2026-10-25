@@ -25,12 +25,12 @@ All under `firmware/components/`, plus `firmware/main/`.
 
 | Component | Files | Job | Host-tested |
 |---|---|---|---|
-| `level` | `level_math.c`, `fusion.c`, `level.c`, `accel_cal.c` | Vectors and quaternions; Mahony fusion with gyro bias learning; level modes, zero, tolerance bands, mount-calibration fit; six-position accelerometer calibration | yes (pure C) |
-| `app_core` | `app_state.c` | The shared state snapshot, the command queue, the activity timestamp, the common millisecond clock | |
+| `level` | `level_math.c`, `fusion.c`, `level.c`, `accel_cal.c`, `vibration.c` | Vectors and quaternions; Mahony fusion with gyro bias learning; level modes, zero, tolerance bands, mount-calibration fit; six-position accelerometer calibration; running-motor (vibration) detector | yes (pure C) |
+| `app_core` | `app_state.c` | The shared state snapshot (including the `vibrating` flag), the command queue, the activity timestamp, the common millisecond clock | |
 | `settings` | `settings.c`, `settings_store.c` | Defaults, validation, JSON form (cJSON); NVS storage with version and CRC | `settings.c` |
 | `board` | `pmu.cpp`, `pmu_events.c` | AXP2101 setup (charger, fuel gauge, PWR key, IRQs), status and event polling, rails off before sleep | `pmu_events.c` (register decoding) |
 | `imu` | `imu.c`, `imu_frame.c` | QMI8658 register driver: FIFO, gap filling, rate measurement, self-test, wake-on-motion | `imu_frame.c` (frame decoding) |
-| `power` | `power_fsm.c`, `power.c` | ACTIVE / DIM / SLEEP / OFF state machine; applying it: brightness, touch sleep, deep sleep, power-off | `power_fsm.c` |
+| `power` | `power_fsm.c`, `power.c` | ACTIVE / DIM / SLEEP / OFF state machine, with the 3 min vibration hold; applying it: brightness, touch sleep, deep sleep, power-off | `power_fsm.c` |
 | `ui` | `ui.c`, `ui_level.c`, `ui_settings.c`, `ui_cal.c`, `ui_logic.c`, `fonts/` | LVGL screens: level views, settings list, calibration guides, overlays | `ui_logic.c`; the screens via the UI preview |
 | `ble` | `ble_service.c`, `ble_codec.c` | NimBLE GATT server, pairing, link policy; packet building and parsing | `ble_codec.c` |
 | `ota` | `ota_proto.c`, `ota_update.c` | Transport-independent OTA protocol; `esp_ota_*` sink, project check, rollback confirm | `ota_proto.c` |
@@ -114,8 +114,8 @@ Step by step:
 3. **Calibrate.** If a sensor calibration is stored, each accelerometer sample is corrected: `(raw - bias) * scale` per axis.
 4. **Fuse.** Every sample goes through the Mahony filter. See [Angle math](#angle-math).
 5. **Level reading.** Once per batch, `level_compute()` turns the orientation into elevation, yaw, bubble and deviation for the current mode, plus the status (on target, near, off).
-6. **Publish.** The reading goes into the `app_state` snapshot with the `imu_ok` and `still` flags.
-7. **Activity.** If the largest bias-corrected gyro rate in a batch exceeds 0.3 rad/s, the task notes activity (keeps the screen awake).
+6. **Publish.** The reading goes into the `app_state` snapshot with the `imu_ok`, `still` and `vibrating` flags.
+7. **Activity.** Every raw accelerometer sample also goes into the vibration detector (`vibration.c`: a 6 Hz high-pass, then 0.5 s windows that are shaking when at least half their samples exceed 0.05 g; 3 shaking windows read RUNNING, 4 calm ones QUIET). If the largest bias-corrected gyro rate in a batch exceeds 0.3 rad/s, the task notes activity, but only while the accelerometer is calm, since a running motor can shake the gyro that much: fewer than half of the batch's samples may be shaking, and so may the 0.5 s window it falls in (`vib_calm()`, no hysteresis). A turn whose window is not decided yet (right after a start, an IMU restart or the motor stopping) is counted when that window closes calm and dropped if it shook. `vibrating` (RUNNING) goes to the power FSM, which counts it as activity for at most 3 min after the last noted activity (see [Power and sleep](Power-and-Sleep#vibration-while-drilling)).
 8. **Consumers.** The UI redraws from the snapshot at about 15 Hz. BLE builds an angle packet every 100 ms. See [BLE protocol](BLE-Protocol).
 
 **IMU lost.** If no new samples arrive for 200 ms, the sensor task logs `IMU lost: ...`, marks the IMU as lost and retries the init every 2 s. Meanwhile it publishes `imu_ok = false` with status OFF, so nothing ever shows green for a frozen reading. The UI shows "NO SENSOR" and ignores tap-to-zero. After a re-init, the fusion restarts at yaw 0, so the yaw reads invalid until the next zero.

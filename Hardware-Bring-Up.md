@@ -58,7 +58,7 @@ Flash and check the log for these lines:
 | 11. Axis mapping | Accel: screen up gives +Z = +1 g, top edge up +Y = +1 g, right edge up +X = +1 g. Gyro: turning the device counter-clockwise (seen from the front) gives positive gyro Z. UI: in floor mode, lowering the right edge moves the bubble to the left; the calibration tiles name the edge that is really up. | `imu.c` `IMU_AXIS_MAP`; `components/ui/src/ui_logic.c` |
 | 12. FIFO gap filling | The logged count of interpolated samples is about 10 % of the samples read. The measured rate is accepted (within 10 % of 448.4 Hz). In normal running the log never shows `IMU lost: no new samples` or `FIFO read mode left on retry`. | `imu.c`; `main/sensor_task.c` `IMU_LOST_MS` |
 | 13. Partial FIFO read | Samples left unread stay queued (happens only if the 64-sample batch is smaller than the FIFO content, e.g. after a stall). | `imu.c` |
-| 14. Low-pass filter | Tune on a running drill (gyro 24 Hz / accel 12 Hz now): steady reading without too much lag. | `imu.c` |
+| 14. Low-pass filter and vibration detector | Tune the LPF on a running drill (gyro 24 Hz / accel 12 Hz now): steady reading without too much lag. Then the vibration detector (6 Hz high-pass, 0.05 g now), which only sees what the accel LPF passes, so retune it whenever the LPF changes. The log shows `vibration running/quiet, duty NN %` on each change, and each 0.5 s window's duty and gyro maximum at debug level. The drill held still at its lowest speed gives a duty of at least 0.8 in nearly every window; handling, walking and the bench at most 0.2 (keep the high-pass at 4 Hz or more). In calm windows in a car, next to a running machine and while the motor starts and stops, the gyro maximum stays below 0.3 rad/s. A move straight after releasing the trigger counts (note the spin-down time). | `imu.c`; `components/level/src/vibration.c`; `main/sensor_task.c` `ACTIVITY_GYRO_RAD_S` |
 | 15. Gyro limit for the sensor calibration | Every pose of the six-side calibration is accepted. If a pose never turns green, raise the limit (0.1 rad/s now). | `components/level/include/accel_cal.h` `ACCEL_CAL_MAX_GYRO_RAD_S` |
 
 ## Sleep and wake
@@ -112,7 +112,7 @@ The app has been tested end to end on a real phone against the [simulator](Simul
 
 ## `TODO(hw)` markers by component
 
-27 markers in `firmware/components` and `firmware/main`. Find them with:
+29 markers in `firmware/components` and `firmware/main`. Find them with:
 
 ```sh
 grep -rn "TODO(hw)" firmware/components firmware/main
@@ -121,6 +121,7 @@ grep -rn "TODO(hw)" firmware/components firmware/main
 | Component | File | What | Step |
 |---|---|---|---|
 | level | `components/level/include/accel_cal.h` | gyro limit < 0.1 rad/s during the sensor calibration | 15 |
+| level | `components/level/src/vibration.c` | vibration detector `hp_hz`, `amp_g` | 14 |
 | board | `components/board/src/pmu.cpp` | register auto-increment for burst reads | 5 |
 | board | `pmu.cpp` | ALDO1 in sleep | 18 |
 | board | `pmu.cpp` | IRQ lines in sleep | 20 |
@@ -147,6 +148,7 @@ grep -rn "TODO(hw)" firmware/components firmware/main
 | main | `main/control.c` | `BATTERY_SETTLE_MS` | 5 |
 | main | `main/control.c` | `PWRKEY_BOOT_IGNORE_MS` / ONLEVEL eFuse | 7 |
 | main | `main/sensor_task.c` | sensor task stack | 26 |
+| main | `main/sensor_task.c` | `ACTIVITY_GYRO_RAD_S` stays above the gyro on a vibrating surface | 14 |
 
 ## Measurements to record
 
@@ -168,12 +170,17 @@ None of these have been measured yet. Copy the table into an issue or this wiki 
 | Current, power-off | | µA range | to be measured |
 | Battery runtime | from the currents above | | to be estimated |
 | WoM sensitivity | tap, pick-up, bench bump | wakes on tap/pick-up, not on bench | to be checked |
+| Vibration duty | drill held still at lowest and highest speed, in wood and masonry; bench; bench next to a running machine; handling, walking; hammering on the bench; car ride | drill ≥ 0.8, the others ≤ 0.2 | to be measured |
+| Gyro maximum in calm windows | car; bench next to a running machine; motor starting and stopping | below 0.3 rad/s | to be measured |
+| Move right after the motor stops | release the trigger, move straight to the next hole | the move counts (no dim 3 min + `dim_s` later); note the spin-down time | to be checked |
+| Long hole | 60 s hole, drill held still | screen stays bright | to be checked |
+| Sleep after put-away | in a running vehicle; on a drive with stops and turns | steady: within 3 min + `sleep_s`; with stops: note whether and when it sleeps; note how often WoM wakes it | to be checked |
 | OTA throughput | full image, MTU 247, 2M PHY if negotiated | | to be measured |
 | Stack high-water marks | NimBLE host, sensor, control | above zero with margin | to be measured |
-| Angle accuracy | against a spirit level at 0° and 90°, after mount calibration | no target set in the repo yet | to be measured |
-| Steadiness | drill held still, motor at full speed | no target set in the repo yet | to be measured |
+| Angle accuracy | against a spirit level at 0° and 90°, after mount calibration | error ≤ 0.2° | to be measured |
+| Steadiness | drill held still, motor at full speed | reading within ±0.3° | to be measured |
 
-No accuracy or steadiness figure exists yet, neither as a measured result nor as a target in the code or READMEs.
+Both targets are goals for version 1 (see [Roadmap](Roadmap#next-hardware-bring-up)), not measured results.
 
 ## Related pages
 
