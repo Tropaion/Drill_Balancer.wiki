@@ -66,8 +66,12 @@ The screen first works through what blocks scanning, in this order:
 
 1. "No Bluetooth LE": the phone cannot be used.
 2. "Allow Nearby devices" (Android 12+) or "Allow location access"
-   (Android 8-11). Button *Allow*, or *Open app settings* after a permanent
-   denial.
+   (Android 8-11). Button *Allow*. After a refusal that leaves Android's
+   hint unclear (a dialog dismissed by tapping outside it or Back looks the
+   same as a permanent denial) the panel keeps *Allow* and adds *Open app
+   settings*. Only *Open app settings* is left after a sure permanent
+   denial: the second "Don't allow", or Android refusing within 0.5 s
+   without showing its dialog.
 3. "Bluetooth is off": *Turn on Bluetooth*.
 4. "Location is off" (Android 8-11 only): *Location settings*.
 
@@ -176,7 +180,10 @@ How editing works:
   `{"tol":0.3,"near":2.5}`. The device applies them on top of its stored
   settings, so a save does not overwrite other fields changed on the device
   meanwhile (a field you changed in the app takes the app's value). The app
-  then reads the settings back and shows "Saved."
+  then reads the settings back and shows "Saved." If only that read fails,
+  the save still counts: a lost answer goes unmentioned (the values come
+  with the next read), an unusable one shows "Saved, but reading the
+  settings back failed: ..."
 - *Discard* drops your edits; *Reload* reads the device again.
 - If the device rejects a combination (ATT 0x82), the app reloads and keeps
   your edits on top. When the settings were changed on the device meanwhile,
@@ -241,9 +248,19 @@ result messages: [Calibration](Calibration).
 4. *Install `<version>`*. Progress shows percent, bytes sent, speed and
    time left. The phone screen stays on.
 5. "The device checks the image…", then "Device is rebooting". The app
-   waits for the device to come back (up to 10 s for the drop, 90 s for the
-   reconnect) and reports the version it now runs. If the version is not
-   the expected one, the device may have rolled back to the old image.
+   waits for the device to come back (up to 15 s for the drop, then until
+   the reconnect succeeds or gives up) and reports the version it now runs.
+   If the version is not the expected one, it shows "Update not applied":
+   the device may have rolled back to the old image.
+
+If the device's answer is lost while it checks the image (the connection
+drops, or no answer comes), the app cannot tell whether the device
+installed it. It shows "Waiting for the device", reconnects and decides
+from the version: the new one is a success, the old one "Update failed".
+If the device does not come back, the result is "Update not confirmed";
+connect again to check the version. It is also "Update not confirmed" when
+the image has the version the device ran before, since a rejected image
+looks the same; install it again to be sure.
 
 *Cancel* or Back asks "Stop the update?" ("The device keeps its current
 firmware."). Cancelling works until the app has sent FINISH. If the
@@ -285,7 +302,7 @@ checks and rollback: [Firmware update (OTA)](Firmware-Update-OTA).
 | "Reconnecting…" does not succeed | The device may be asleep or out of range. Tap *Stop*, wake the device, connect again. |
 | A calibration was cancelled | The link dropped during an app-started calibration. Start it again with the phone closer. |
 | Firmware file rejected | Use a `drillbalancer.bin` from this project, not a bootloader, partition table or another project's image. |
-| The app says the version did not change after an update | The new image may have failed its self-test and rolled back. Check the serial log. |
+| "Update not applied" after an update | The new image may have failed its self-test and rolled back. Check the serial log. |
 | Live view shows "NO SENSOR" | The device's IMU is not answering; the firmware retries. Reboot the device if it stays. |
 
 ## For developers

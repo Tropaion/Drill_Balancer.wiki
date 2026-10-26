@@ -15,7 +15,7 @@ photos of the device.*
 > **The board has not arrived yet. Nothing has run on real hardware.**
 >
 > - The firmware is written, builds with ESP-IDF 5.5.1 and passes its host
->   tests on a PC (12 test suites, 298 test cases).
+>   tests on a PC (13 test suites, 308 test cases).
 > - The Android app is written and passes its JVM tests (unit, Robolectric
 >   and Roborazzi screenshot tests). It has been tested end to end on a real
 >   phone against the PC simulator.

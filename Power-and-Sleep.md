@@ -59,7 +59,8 @@ the other value along; a BLE config write that breaks the rule is rejected
 - A BLE connection, any GATT write (OTA chunks included) and a successful
   pairing.
 - Turning the device faster than 0.3 rad/s (about 17°/s), measured by the
-  gyroscope after bias correction, while the accelerometer is calm.
+  gyroscope after bias correction and a 3 Hz low-pass (see
+  [below](#vibration-while-drilling)).
 - Plugging USB in or out.
 - A PWR key press (short or long).
 - A running drill (vibration), but only for up to 3 min after the last of
@@ -82,33 +83,35 @@ above does not fire. The motor's vibration does count:
   a BLE write, a key press, moving the device). Vibration does not extend
   that time. Moving to the next hole or a tap starts it again. A screen that
   dimmed brightens when the motor starts within the 3 min.
-- **Turning while it vibrates does not count**, because a running motor can
-  shake the gyroscope past 0.3 rad/s by itself. A turn counts only when its
-  own 20 ms of samples and its 0.5 s window are both calm (below half
-  shaking). This does not wait for the *quiet* verdict, so moving to the
-  next hole counts from the first calm window after the motor stops (on the
-  board, once the motor has spun down). A turn whose window is still open,
-  for example right after a boot or right after the motor stopped, counts
-  when that window closes calm.
+- **The motor's vibration is no turn.** A running motor can shake the
+  gyroscope past 0.3 rad/s sample by sample, so the turn detector
+  (`turn.c`) low-passes the rate at 3 Hz first (2nd order). Moving the drill
+  is a rotation sustained over a tenth of a second or more and passes; the
+  vibration (tens to hundreds of Hz, close to no net angle) averages out.
+  So a turn counts whatever the accelerometer reads: carrying the drill or
+  repositioning it briskly, turning it while the motor runs, moving to the
+  next hole straight after the motor stops, and right after a boot (the
+  filter starts at rest).
 
 Worst cases with the default timings (dim 30 s, sleep 120 s):
 
 | Situation | Dims after | Sleeps after |
 |---|---|---|
 | Put away in a running van or next to a running machine | at most 3:30 min after it was last touched or moved | at most 5:00 min |
-| In a van that stops and turns (a turn while it stands is movement) | at most 3:30 min after the last such turn, so never if they come more often | at most 5:00 min after it, so never if they come more often |
+| In a van that turns corners (a turn of the van turns the device) | at most 3:30 min after the last such turn, so never if they come more often | at most 5:00 min after it, so never if they come more often |
 | Woken by motion in a vibrating van (no touch) | 0:30 min, as without the feature | 2:00 min, as without it |
 | No vibration | 0:30 min | 2:00 min |
 
 - A wake on motion is a reboot, not activity, so it never starts the 3 min.
-  Woken straight into drilling, the screen can still dim once; a tap fixes
+  A turn after the boot does. If the drill is already held still in the
+  hole when the boot finishes, the screen can still dim once; a tap fixes
   it.
 - The low-battery power-off is checked first, so vibration never delays it.
 - An existing limit, not caused by this: in a vehicle that shakes the device
   past the 150 mg wake threshold, it wakes again right after each sleep, so
   it cycles at about 2 min awake per wake and the off timer never runs out.
-  That is a bring-up check (step 14, together with the van that stops and
-  turns).
+  That is a bring-up check (step 14, together with the van that turns
+  corners).
 
 ## What blocks deep sleep
 

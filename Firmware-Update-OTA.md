@@ -53,8 +53,8 @@ Rollback is enabled in the bootloader (`CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y`
 5. Tap *Install <version>*. The app pairs first if needed (see [BLE protocol](BLE-Protocol#security-pairing-and-bonding)).
 6. The transfer runs: "Starting the update…", then "Sending <version>" with percent, bytes sent, speed and time left, then "The device checks the image…". The phone screen stays on. The device shows an "Updating NN %" overlay with "Do not switch off".
 7. *Cancel* or Back asks "Stop the update?". Stopping sends ABORT; the device keeps its current firmware. Cancelling works only until FINISH has been sent. If the link drops before FINISH, the device ends the transfer and the app fails at once with "The connection dropped during the transfer, so the device stopped the update."; tap *Try again* once it has reconnected.
-8. After the device accepts the image: "Device is rebooting". The app waits up to 10 s for the link to drop, then up to 90 s to reconnect.
-9. "Update complete" shows the version the device now reports. If it reports a different version than expected, the app says it may have rolled back to the old image.
+8. After the device accepts the image: "Device is rebooting". The app waits up to 15 s for the link to drop (the device restarts without ending the link, so the phone notices only after its 5 s supervision timeout), then until the reconnect succeeds or gives up (5 attempts, at most about 110 s). If the device's answer to FINISH is lost (the link drops while it checks the image, or no answer comes), the app cannot tell whether it installed the image: it shows "Waiting for the device" and decides from the version after the reconnect (the old version is "Update failed", no reconnect is "Update not confirmed", and so is the old version when the image had that same version). An answer the device indicated just before the drop still counts. A FINISH that certainly did not reach the device (the link was already gone when the app sent it, or the phone's Bluetooth stack refused the write) or that the device answered with an error is a plain "Update failed", and the app sends ABORT.
+9. "Update complete" shows the version the device now reports. If it reports a different version than expected, the app shows "Update not applied" and says it may have rolled back to the old image.
 
 If the update fails, the app shows "Update failed" (with the OTA status name when the device sent one, for example "Update failed (HASH_MISMATCH)"), an explanation, and "The device keeps its current firmware."
 
@@ -175,8 +175,8 @@ The app's `OtaClient` is a port of `db_client.py`'s `ota_transfer`, and both wor
 2. Chunk size = min(`max_chunk`, MTU - 5). Window = 2 × `ack_every`.
 3. Stream chunks and handle NACKs at once. On NACK SEQ_ERROR or BAD_REQUEST, rewind to `expected_seq`. Three BAD_REQUEST NACKs in a row for the same chunk end the transfer. Any other NACK status means the device aborted.
 4. No message for 3 s is a stall: resend from the last ACK. More than 5 stalls fail with "The device stopped acknowledging." (Lost writes at the end of the image produce no NACK, so this timeout is what recovers them.)
-5. FINISH, wait up to 30 s for the reply.
-6. On any failure or cancel, send ABORT (best effort; the app waits at most 2 s for that write).
+5. FINISH. The device checks the image inside the write and indicates its reply before it answers the write, so the write itself gets up to 30 s and the reply then only 1 s more. If the link drops first, the FINISH write fails in a way that may still have reached the device (it went out and its answer was lost, including a drop for a key failure), or no reply comes, the outcome is unknown: no ABORT, and the caller checks the version after the reconnect. A FINISH that certainly did not reach the device (no link, or the phone's stack refused the write) or that the device answered with an error is a plain failure.
+6. On any other failure or cancel, send ABORT (best effort; the app gives the write 2 s).
 
 On Android, each write without response completes on `onCharacteristicWrite`, so the send queue never floods.
 
@@ -203,7 +203,7 @@ flowchart TD
 - The check runs only for an image in the `PENDING_VERIFY` state, which is what an OTA update leaves behind. An image flashed with `idf.py flash` is not expected to be in that state, so it boots without the self-test (to be confirmed on the board).
 - The simulator does not simulate the self-test and rollback. On the real board this is step 25 of [Hardware bring-up](Hardware-Bring-Up).
 
-After a successful update the app clears its GATT cache on the next disconnect, since the GATT table may change between versions.
+Right before FINISH is written the app expects the link to close for the reboot into the new firmware (a reconnect after the boot time) and to clear its GATT cache then, since the GATT table may change between versions. Both belong to that link only: a drop before FINISH is a plain link loss, and nothing carries over to the next link. They stay when the answer to FINISH is lost. A FINISH the device rejected, or that certainly did not reach it, undoes both at once and puts the link back to normal (OTA indications off, balanced connection priority). If the link is still up 15 s after the update ended, the device did not reboot: it restarts at most 8 s after FINISH (3 s without a confirmed reply, plus the 5 s backstop if the control task is busy), and the phone notices the silent link after the 5 s supervision timeout. The app then undoes both and puts that link back to normal too. A new update on the same link takes it over: it drops what the last one expected and puts the link back to normal even if it fails to start. Expectations of one link stack: a command that fails meanwhile (a Reboot the device answers BUSY) takes back only its own.
 
 ## Troubleshooting
 
@@ -214,7 +214,7 @@ After a successful update the app clears its GATT cache on the next disconnect, 
 | HASH_MISMATCH at FINISH | Corrupted transfer or file. Send again. |
 | TOO_LARGE | Image above 6 MB. |
 | Very slow transfer | MTU not raised (18-byte chunks), or a slow connection interval. Check the client's MTU exchange. |
-| Version unchanged after "Update complete" | The new image failed its self-test and rolled back. Check the serial log over USB-C. |
+| "Update not applied": the device reports the old version | The new image failed its self-test and rolled back. Check the serial log over USB-C. |
 | Writes fail with `0x05`/`0x0F` | Not paired. See [BLE protocol](BLE-Protocol#security-pairing-and-bonding). |
 | `0x87` UNAVAILABLE | OTA could not be initialised on the device. Check the boot log. |
 

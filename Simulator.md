@@ -4,7 +4,7 @@
 
 It is not an emulator of the ESP32. It runs the firmware's **hardware-independent C code**, compiled for the PC, and replaces the ESP glue and the hardware with Python.
 
-> Status: the board has not arrived yet, so the simulator is the only "device" anything has run against. It has its own test suite (104 tests, no Bluetooth needed). The Android app has been tested end to end on a real phone against it. It does not replace the [hardware bring-up](Hardware-Bring-Up): radio, timing, the sensor's real noise and the post-OTA self-test differ (see [Differences from the board](#differences-from-the-board)).
+> Status: the board has not arrived yet, so the simulator is the only "device" anything has run against. It has its own test suite (106 tests, no Bluetooth needed). The Android app has been tested end to end on a real phone against it. It does not replace the [hardware bring-up](Hardware-Bring-Up): radio, timing, the sensor's real noise and the post-OTA self-test differ (see [Differences from the board](#differences-from-the-board)).
 
 ## How it is built
 
@@ -116,7 +116,7 @@ As on the device, a press that wakes a dimmed screen does nothing else, and the 
 | Group | Controls |
 |---|---|
 | Orientation | Sliders and number boxes for elevation (-90..90°), yaw and roll about the bit. Presets: wall 0°, floor (bit down), ceiling (bit up), 45°. |
-| Drill | *Drill running* vibration toggle with intensity, and a *detected* / *quiet* pill showing what the firmware's vibration detector reads; noise level. From about 0.06 g the detector reads the drill as running (about 1.5 s after the toggle), and it counts as activity for up to 3 min after the last touch or movement, as on the board. |
+| Drill | *Drill running* vibration toggle with intensity, and a *detected* / *quiet* pill showing what the firmware's vibration detector reads; noise level. From about 0.06 g the detector reads the drill as running (about 1.5 s after the toggle), and it counts as activity for up to 3 min after the last touch or movement, as on the board. Its gyro noise is no turn (the firmware's turn detector low-passes the gyro), while moving the drill counts, also with the drill running or right after switching it off. |
 | Calibration helpers | The six table poses (they light up as the sensor calibration captures them); *roll in hole* for the mount calibration; mount offset; accelerometer bias and scale errors; the corrections the firmware found |
 | Power | Battery % and the USB, charging and charge-done toggles; PWR key (short press = sleep, hold = off; ignored for 2 s after a boot); *motion nudge* (wakes the device from deep sleep) |
 | Faults | IMU lost; BUSY on the next N commands; drop N OTA indications; slow flash (a delay per OTA write; writes past 24 buffers are lost); settings store fails; OTA flash writes fail; disconnect now |
@@ -227,7 +227,7 @@ The sim works with `db_client.py` the same way; see [BLE protocol](BLE-Protocol)
 - the post-OTA self-test and rollback;
 - the fuel gauge (the battery is what the panel says);
 - lever-arm acceleration;
-- the accelerometer's low-pass filter. The vibration detector therefore sees the motor tones (147 and 233 Hz) in full, where the board's 11.9 Hz filter removes most of them, and the gyro vibration is white noise. The intensity is a stand-in for what reaches the detector on the board: the sim proves the detector's logic and the 3 min hold, not its 0.05 g threshold (bring-up step 14);
+- the accelerometer's low-pass filter. The vibration detector therefore sees the motor tones (147 and 233 Hz) in full, where the board's 11.9 Hz filter removes most of them, and the gyro vibration is white noise (0.1 rad/s per g on each axis: 3 % of the samples pass 0.3 rad/s at 1 g, half of them at 2 g, which the turn detector must reject). The intensity is a stand-in for what reaches the detectors on the board: the sim proves their logic and the 3 min hold, not the 0.05 g and 0.3 rad/s thresholds (bring-up step 14);
 - the settings steppers on the screen.
 
 ## Tests
@@ -240,7 +240,7 @@ cd firmware/tools/sim
 - The tests run without Bluetooth: the core and physics, every characteristic and command, calibration, power, OTA, the BLE layer (with BlueZ calls recorded, plus one private D-Bus daemon) and the web panel.
 - The BLE wire test is skipped if `dbus-daemon` is missing. The test with a real firmware image is skipped unless `firmware/build/drillbalancer.bin` exists.
 - Packets are decoded with `tools/ble/db_client.py`, which was written against the C structs independently of the simulator.
-- The suite has 104 test methods across the ten `tests/test_*.py` files.
+- The suite has 106 test methods across the ten `tests/test_*.py` files.
 
 More on all test suites: [Development and testing](Development-and-Testing).
 

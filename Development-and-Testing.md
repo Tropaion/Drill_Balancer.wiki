@@ -39,13 +39,13 @@ Generated and local files are gitignored: `firmware/build/`, `firmware/build-*/`
 
 | Suite | Run from | Command | Size | Needs |
 |---|---|---|---|---|
-| Firmware host tests | `firmware/` | cmake + ctest, [below](#firmware-host-tests) | 12 suites, 298 cases | ESP-IDF tree (Unity, cJSON, mbedtls), cmake, ninja, gcc |
+| Firmware host tests | `firmware/` | cmake + ctest, [below](#firmware-host-tests) | 13 suites, 308 cases | ESP-IDF tree (Unity, cJSON, mbedtls), cmake, ninja, gcc |
 | UI preview | `firmware/` | `cmake --build build-test-all --target ui_preview_png` | 31 screens, 49 touch/flow checks | the above, plus `managed_components/lvgl__lvgl` and python3 |
 | Python BLE client | `firmware/tools/ble` | `python3 -m unittest test_db_client` | 17 tests (one of them runs the codec self-check) | python3 only |
-| Simulator | `firmware/tools/sim` | `.venv/bin/python -m unittest discover -s tests` | 104 tests | venv, ESP-IDF tree; `dbus-daemon` and a built `drillbalancer.bin` optional |
-| Android app | `app/` | `./gradlew testDebugUnitTest` | 272 tests, incl. 54 in the screenshot test classes | Android SDK 37, JDK 17+ |
+| Simulator | `firmware/tools/sim` | `.venv/bin/python -m unittest discover -s tests` | 106 tests | venv, ESP-IDF tree; `dbus-daemon` and a built `drillbalancer.bin` optional |
+| Android app | `app/` | `./gradlew testDebugUnitTest` | 314 tests, incl. 56 in the screenshot test classes | Android SDK 37, JDK 17+ |
 
-The firmware, `db_client.py`, UI preview and simulator sizes are counted from the test sources. The Android figure is from the last local test report (2026-10-25: 272 passed, 0 failed).
+The firmware, `db_client.py`, UI preview and simulator sizes are counted from the test sources. The Android figure is from the last local test report (2026-10-26: 314 passed, 0 failed).
 
 ## Firmware host tests
 
@@ -69,7 +69,8 @@ ctest --test-dir build-test-all --output-on-failure
 | `test_fusion` | `test_host/test_fusion.c` | `level/fusion.c` (Mahony) | 9 |
 | `test_level` | `test_host/test_level.c` | `level/level.c` (modes, zero, target, mount calibration) | 36 |
 | `test_accel_cal` | `test_host/test_accel_cal.c` | `level/accel_cal.c` (six-position sensor calibration) | 24 |
-| `test_vibration` | `test_host/test_vibration.c` | `level/vibration.c` (running-motor detector) | 16 |
+| `test_vibration` | `test_host/test_vibration.c` | `level/vibration.c` (running-motor detector) | 15 |
+| `test_turn` | `test_host/test_turn.c` | `level/turn.c` (turn detector: handling vs. motor vibration) | 11 |
 | `test_ble_codec` | `test_host/ble/test_ble_codec.c` | `ble/src/ble_codec.c` | 29 |
 | `test_pmu_events` | `test_host/board/test_pmu_events.c` | `board/src/pmu_events.c` (AXP2101 register decoding) | 12 |
 | `test_imu_frame` | `test_host/imu/test_imu_frame.c` | `imu/src/imu_frame.c` (QMI8658 frame decoding) | 20 |
@@ -77,7 +78,7 @@ ctest --test-dir build-test-all --output-on-failure
 | `test_power_fsm` | `test_host/power/test_power_fsm.c` | `power/src/power_fsm.c` (incl. the vibration hold) | 56 |
 | `test_settings` | `test_host/settings/test_settings.c` | `settings/src/settings.c` (+ cJSON) | 20 |
 | `test_ui_logic` | `test_host/ui_preview/test_ui_logic.c` | `ui/src/ui_logic.c` | 31 |
-| **Total** | | | **298** |
+| **Total** | | | **308** |
 
 Not host-tested (device-only glue): `settings_store.c` (NVS), `ota_update.c` (`esp_ota_*`), `ble_service.c` (NimBLE), the I2C part of `imu.c`, `pmu.cpp` (XPowersLib), `power.c`, `main/control.c` and `main/sensor_task.c`. The UI screens (`ui.c`, `ui_level.c`, `ui_settings.c`, `ui_cal.c`) are exercised by the UI preview. Much of the glue also runs in the [simulator](Simulator) through `sim_core.c`, which mirrors it with the same constants.
 
@@ -141,9 +142,9 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt   # once
 
 | File | Tests |
 |---|---|
-| `test_ble.py` | 21 |
+| `test_ble.py` | 22 |
 | `test_power.py` | 20 |
-| `test_web.py` | 15 |
+| `test_web.py` | 16 |
 | `test_ota.py` | 12 |
 | `test_commands.py` | 9 |
 | `test_level.py` | 7 |
@@ -151,7 +152,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt   # once
 | `test_calibration.py` | 5 |
 | `test_status.py` | 5 |
 | `test_core.py` | 5 |
-| **Total** | **104** |
+| **Total** | **106** |
 
 - No Bluetooth is needed. The BLE wire test starts one private `dbus-daemon` and is skipped if that is missing.
 - `FirmwareImageOtaTest` is skipped unless `firmware/build/drillbalancer.bin` exists.
@@ -180,7 +181,7 @@ Requirements: Android SDK platform `android-37` and build-tools 36 (`sdk.dir` in
 - **Conformance tests.** `protocol/FirmwareConformanceTest` (17 tests) parses the firmware's C headers and sources from `../firmware` and fails when a UUID, flag bit, opcode, error code, packet layout, OTA constant, image check, settings limit, default, step preset, pose label or colour in the app no longer matches. It needs the whole repository checkout.
 - **Replayed vectors.** `FakeOtaDeviceTest` replays the cases of the firmware's `test_ota_proto.c`. `WireVectorsTest` holds byte-exact vectors cross-checked against `test_ble_codec.c`, `test_ota_proto.c` and the `db_client.py` self-check.
 - **Never cached.** Test tasks are never taken from the build cache, and they declare the firmware sources as inputs, so a firmware-only change re-runs them.
-- **Screenshots.** 53 reference PNGs in `app/src/test/screenshots/` (54 screenshot test methods; `DeviceScreenshotTest.voltageHasADecimalPointInAnyLocale` checks text only and writes no image), named `<fully qualified test class>.<method>.png`. They are rendered by Robolectric's native graphics on Linux at `w360dp-h780dp-xhdpi` (two long screens use a taller height). Re-record them on Linux after an intentional UI change and look at the changed images before committing.
+- **Screenshots.** 55 reference PNGs in `app/src/test/screenshots/` (56 screenshot test methods; `DeviceScreenshotTest.voltageHasADecimalPointInAnyLocale` checks text only and writes no image), named `<fully qualified test class>.<method>.png`. They are rendered by Robolectric's native graphics on Linux at `w360dp-h780dp-xhdpi` (two long screens use a taller height). Re-record them on Linux after an intentional UI change and look at the changed images before committing.
 
 ## How to add tests
 

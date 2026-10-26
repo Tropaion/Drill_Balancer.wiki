@@ -86,10 +86,11 @@ or a calibration, and for 10 minutes after a paired phone wrote something
 
 **Why did the screen dim while I was drilling?**
 A running drill counts as activity, but only for 3 minutes after you last
-touched or moved the device; moving to the next hole (once the motor has
-stopped) or a tap starts the 3 minutes again. So a very long hole held still can dim. Right after the
-device woke from sleep, if you start drilling straight away, it can also
-dim once; a tap fixes it. The vibration threshold is still to be tuned on
+touched or moved the device; moving the drill (to the next hole, or while
+the motor runs) or a tap starts the 3 minutes again. So a very long hole
+held still can dim. Right after the device woke from sleep, if it is
+already held still in the hole when it has booted, it can also dim once; a
+tap fixes it. The vibration threshold is still to be tuned on
 the board, so a very smooth drill may not be detected yet. Raise *Dim
 after* (5..600 s) if it dims too early. See
 [Power and sleep](Power-and-Sleep#vibration-while-drilling).
@@ -98,9 +99,9 @@ after* (5..600 s) if it dims too early. See
 Not by itself. Vibration only counts for 3 minutes after the last touch or
 movement, so a device put away in a running van dims at most 3:30 min and
 sleeps at most 5 min after you last handled it (with the default timings).
-A turn while the van stands, at a traffic light for example, counts as
-moving the device, so on a drive with many stops and turns it can stay
-awake; hold the PWR key 1.5 s to switch it off for the drive. Strong
+The van turning a corner turns the device too, which counts as moving it,
+so on a drive with many turns it can stay awake; hold the PWR key 1.5 s to
+switch it off for the drive. Strong
 shaking can still wake it from sleep by motion; a wake by motion alone is
 not activity, so it dims after 30 s and sleeps after 2 min again.
 

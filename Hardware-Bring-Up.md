@@ -58,7 +58,7 @@ Flash and check the log for these lines:
 | 11. Axis mapping | Accel: screen up gives +Z = +1 g, top edge up +Y = +1 g, right edge up +X = +1 g. Gyro: turning the device counter-clockwise (seen from the front) gives positive gyro Z. UI: in floor mode, lowering the right edge moves the bubble to the left; the calibration tiles name the edge that is really up. | `imu.c` `IMU_AXIS_MAP`; `components/ui/src/ui_logic.c` |
 | 12. FIFO gap filling | The logged count of interpolated samples is about 10 % of the samples read. The measured rate is accepted (within 10 % of 448.4 Hz). In normal running the log never shows `IMU lost: no new samples` or `FIFO read mode left on retry`. | `imu.c`; `main/sensor_task.c` `IMU_LOST_MS` |
 | 13. Partial FIFO read | Samples left unread stay queued (happens only if the 64-sample batch is smaller than the FIFO content, e.g. after a stall). | `imu.c` |
-| 14. Low-pass filter and vibration detector | Tune the LPF on a running drill (gyro 24 Hz / accel 12 Hz now): steady reading without too much lag. Then the vibration detector (6 Hz high-pass, 0.05 g now), which only sees what the accel LPF passes, so retune it whenever the LPF changes. The log shows `vibration running/quiet, duty NN %` on each change, and each 0.5 s window's duty and gyro maximum at debug level. The drill held still at its lowest speed gives a duty of at least 0.8 in nearly every window; handling, walking and the bench at most 0.2 (keep the high-pass at 4 Hz or more). In calm windows in a car, next to a running machine and while the motor starts and stops, the gyro maximum stays below 0.3 rad/s. A move straight after releasing the trigger counts (note the spin-down time). | `imu.c`; `components/level/src/vibration.c`; `main/sensor_task.c` `ACTIVITY_GYRO_RAD_S` |
+| 14. Low-pass filter, vibration and turn detectors | Tune the LPF on a running drill (gyro 24 Hz / accel 12 Hz now): steady reading without too much lag. Then the vibration detector (6 Hz high-pass, 0.05 g now) and the turn detector (3 Hz low-pass, 0.3 rad/s now), which only see what the LPFs pass, so retune them whenever the LPF changes. The log shows `vibration running/quiet, duty NN %` on each change, and each 0.5 s window's duty and largest low-passed turn rate at debug level. The drill held still at its lowest speed gives a duty of at least 0.8 in nearly every window; handling, walking and the bench at most 0.2 (keep the high-pass at 4 Hz or more). With the drill held still at every speed (also while the motor starts and stops, and in hammer mode), next to a running machine and in a car going straight, the turn rate stays below 0.3 rad/s; if not, lower the turn low-pass (not below about 1.5 Hz) before raising the threshold. Carrying and briskly repositioning the drill passes 0.3 rad/s at least every few seconds, so the screen does not dim during handling. A move straight after releasing the trigger counts. | `imu.c`; `components/level/src/vibration.c`; `components/level/src/turn.c` |
 | 15. Gyro limit for the sensor calibration | Every pose of the six-side calibration is accepted. If a pose never turns green, raise the limit (0.1 rad/s now). | `components/level/include/accel_cal.h` `ACCEL_CAL_MAX_GYRO_RAD_S` |
 
 ## Sleep and wake
@@ -93,7 +93,7 @@ See [BLE protocol](BLE-Protocol) and [Firmware update (OTA)](Firmware-Update-OTA
 
 From `app/README.md`, "First run on real hardware". None of this could be checked without a phone and a board:
 
-1. **Permissions and switches:** the permission request, "denied for good" leading to app settings, the enable-Bluetooth dialog, location services on Android 8-11, the screen updating when Bluetooth is toggled in the quick settings.
+1. **Permissions and switches:** the permission request, a dismissed dialog keeping *Allow* next to *Open app settings*, "denied for good" leaving only *Open app settings*, the enable-Bluetooth dialog, location services on Android 8-11, the screen updating when Bluetooth is toggled in the quick settings.
 2. **Scan:** found by name or by the service UUID in the scan response; devices age out after 10 s; scanning stops in the background or when a connection starts.
 3. **Connect:** timeout and retries, MTU 247, 2M PHY and connection priority (Nordic log, tag `DrillBalancerBle`), service validation, notifications for angle (10 Hz), status and battery.
 4. **Long config read and write:** the read (continued with Read Blob) parses; a save with many changed keys (a long write) is applied once.
@@ -104,7 +104,7 @@ From `app/README.md`, "First run on real hardware". None of this could be checke
 9. **Calibration:** sensor tile progress and result, mount sample count ("255+"), the -3 "redo the mount calibration" result, cancellation when the link drops.
 10. **Settings:** every field saves; `ble=false` disconnects with the right message; cross-field fixups.
 11. **Power commands:** sleep, power off, reboot (the app reconnects about 4 s after the device is back), factory reset.
-12. **Firmware update:** file picker, image checks, throughput, cancel (ABORT), screen stays on, reboot and reconnect with the new version, a failed update leaves the old firmware running.
+12. **Firmware update:** file picker, image checks, throughput, cancel (ABORT), screen stays on, reboot and reconnect with the new version, how long the FINISH write takes on a full-size image (the app gives that write its own 30 s timeout; a check over 10 s must still end in a definite answer), how long after the reboot the phone sees the drop (the app waits 15 s), a failed update leaves the old firmware running.
 13. **Reconnect:** out of range and back ("Reconnecting…", backoff 1, 2, 4, 8, 15 s, then the connect screen).
 14. **Lifecycle:** rotation during live view, calibration and update; Back on Android 11 or older ends the link; on Android 12+ it stays until the process ends.
 
@@ -122,6 +122,7 @@ grep -rn "TODO(hw)" firmware/components firmware/main
 |---|---|---|---|
 | level | `components/level/include/accel_cal.h` | gyro limit < 0.1 rad/s during the sensor calibration | 15 |
 | level | `components/level/src/vibration.c` | vibration detector `hp_hz`, `amp_g` | 14 |
+| level | `components/level/src/turn.c` | turn detector `lp_hz`, `rate_rad_s`: below it with the motor running, above it while handling | 14 |
 | board | `components/board/src/pmu.cpp` | register auto-increment for burst reads | 5 |
 | board | `pmu.cpp` | ALDO1 in sleep | 18 |
 | board | `pmu.cpp` | IRQ lines in sleep | 20 |
@@ -148,7 +149,6 @@ grep -rn "TODO(hw)" firmware/components firmware/main
 | main | `main/control.c` | `BATTERY_SETTLE_MS` | 5 |
 | main | `main/control.c` | `PWRKEY_BOOT_IGNORE_MS` / ONLEVEL eFuse | 7 |
 | main | `main/sensor_task.c` | sensor task stack | 26 |
-| main | `main/sensor_task.c` | `ACTIVITY_GYRO_RAD_S` stays above the gyro on a vibrating surface | 14 |
 
 ## Measurements to record
 
@@ -171,10 +171,11 @@ None of these have been measured yet. Copy the table into an issue or this wiki 
 | Battery runtime | from the currents above | | to be estimated |
 | WoM sensitivity | tap, pick-up, bench bump | wakes on tap/pick-up, not on bench | to be checked |
 | Vibration duty | drill held still at lowest and highest speed, in wood and masonry; bench; bench next to a running machine; handling, walking; hammering on the bench; car ride | drill ≥ 0.8, the others ≤ 0.2 | to be measured |
-| Gyro maximum in calm windows | car; bench next to a running machine; motor starting and stopping | below 0.3 rad/s | to be measured |
-| Move right after the motor stops | release the trigger, move straight to the next hole | the move counts (no dim 3 min + `dim_s` later); note the spin-down time | to be checked |
+| Turn rate maximum, no handling | drill held still at every speed, motor starting and stopping, hammer mode; bench next to a running machine; car going straight | below 0.3 rad/s | to be measured |
+| Turn rate while handling | carrying, picking up, brisk repositioning between holes, no touch | above 0.3 rad/s at least every few seconds; no dim | to be measured |
+| Move right after the motor stops | release the trigger, move straight to the next hole | the move counts (no dim 3 min + `dim_s` later) | to be checked |
 | Long hole | 60 s hole, drill held still | screen stays bright | to be checked |
-| Sleep after put-away | in a running vehicle; on a drive with stops and turns | steady: within 3 min + `sleep_s`; with stops: note whether and when it sleeps; note how often WoM wakes it | to be checked |
+| Sleep after put-away | in a running vehicle; on a drive with turns | steady: within 3 min + `sleep_s`; with turns: note whether and when it sleeps; note how often WoM wakes it | to be checked |
 | OTA throughput | full image, MTU 247, 2M PHY if negotiated | | to be measured |
 | Stack high-water marks | NimBLE host, sensor, control | above zero with margin | to be measured |
 | Angle accuracy | against a spirit level at 0° and 90°, after mount calibration | error ≤ 0.2° | to be measured |
