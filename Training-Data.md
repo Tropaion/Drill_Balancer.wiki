@@ -232,8 +232,16 @@ no device.
   queued.
 
 Every change is kept as a draft at once; Back or the app dying loses
-nothing. *Discard* drops the draft, *Reset all to auto* goes back to the
-detector's labels (both ask first when they would drop edits).
+nothing. *Undo changes* drops the draft and closes the review, *Reset all
+to auto* goes back to the detector's labels (both ask first when they would
+drop edits).
+
+**Delete take**, the red button at the end of the review, removes a take
+you don't want (it asks first). A take that was not uploaded is gone for
+good and is never uploaded. An uploaded one is only removed from the phone;
+the data repo keeps it. An upload of that take still waiting or running is
+stopped; one that is already committing still reaches the data repo. It
+also works for a take that cannot be reviewed.
 
 The labels:
 
