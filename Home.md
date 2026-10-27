@@ -15,13 +15,19 @@ photos of the device.*
 > **The board has not arrived yet. Nothing has run on real hardware.**
 >
 > - The firmware is written, builds with ESP-IDF 5.5.1 and passes its host
->   tests on a PC (13 test suites, 308 test cases).
+>   tests on a PC (20 test suites, 420 test cases). CI on GitHub Actions
+>   runs them, the build and every other suite on each push.
 > - The Android app is written and passes its JVM tests (unit, Robolectric
 >   and Roborazzi screenshot tests). It has been tested end to end on a real
 >   phone against the PC simulator.
+> - The [training-data recorder](Training-Data) ran end to end against the
+>   simulator: record (the app's engine in a JVM test), then auto-label,
+>   review and upload in the Android emulator; the run on a real phone is
+>   next.
 > - Every hardware-dependent detail (axis directions, wake-on-motion,
->   current draw, charging, panel visible area, OTA speed) is still to be
->   checked. See [Hardware bring-up](Hardware-Bring-Up).
+>   current draw, charging, panel visible area, OTA speed, microphones,
+>   Wi-Fi throughput) is still to be checked. See
+>   [Hardware bring-up](Hardware-Bring-Up).
 
 Numbers in this wiki come from the code and its constants. Anything that
 needs the real board is marked *to be measured*.
@@ -38,7 +44,8 @@ needs the real board is marked *to be measured*.
 | Auto dim, sleep and off | Dims, then deep sleep with wake-on-motion, then powers off | [Power and sleep](Power-and-Sleep) |
 | Bluetooth LE | Live angles, settings, commands, pairing with a passkey | [BLE protocol](BLE-Protocol) |
 | Firmware update over BLE | From the app or a Python client, with rollback | [Firmware update (OTA)](Firmware-Update-OTA) |
-| Android app | Live view, settings, calibration, device control, firmware update | [Android app](Android-App) |
+| Android app | Live view, settings, calibration, device control, firmware update, training data | [Android app](Android-App) |
+| Training data | Records raw IMU and both microphones over the device's own Wi-Fi, auto-labels and reviews the takes, uploads them to your private GitHub data repo | [Training data](Training-Data) |
 | PC simulator | Runs the firmware logic on Linux as a BLE device with a web panel | [Simulator](Simulator) |
 
 ## Hardware in one line
@@ -61,6 +68,7 @@ polarity warning there before you plug in a cell.
 - [Calibration](Calibration): sensor and mount calibration, step by step.
 - [Power and sleep](Power-and-Sleep): dim, sleep, wake-on-motion, power-off, charging.
 - [Android app](Android-App): screens, pairing, flows, troubleshooting.
+- [Training data](Training-Data): record, review and upload takes; your own private data repo; the data in Python.
 
 **Reference**
 - [Settings reference](Settings-Reference): every setting, its range and default.
@@ -76,7 +84,9 @@ polarity warning there before you plug in a cell.
 ## Repository
 
 - Code: <https://github.com/Tropaion/Drill_Balancer>
-- `firmware/`: ESP-IDF firmware, host tests, Python BLE client, PC simulator.
+- `firmware/`: ESP-IDF firmware, host tests, Python BLE client, PC simulator,
+  dataset tools (`firmware/tools/dataset`, package `dbdata`).
 - `app/`: Android companion app.
+- `tools/ci/`, `.github/workflows/`: CI on GitHub Actions.
 - `docs/images/`: device screen renders used in this wiki.
 - License: Apache-2.0.

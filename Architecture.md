@@ -1,8 +1,8 @@
 # Architecture
 
-How the firmware and the Android app are built: components, tasks, data flow, the angle math, the boot sequence and the flash layout.
+How the firmware and the Android app are built: components, tasks, data flow, the recording path, the angle math, the boot sequence and the flash layout.
 
-> Status: everything here is written and host-tested where it is hardware-independent. Nothing has run on the real board yet. Constants marked `TODO(hw)` in the code are still to be checked on hardware; see [Hardware bring-up](Hardware-Bring-Up).
+> Status: everything here is written and host-tested where it is hardware-independent, and the [simulator](Simulator) runs the same C core. Nothing has run on the real board yet, so neither the soft-AP nor the microphones have. Constants marked `TODO(hw)` in the code are still to be checked on hardware; see [Hardware bring-up](Hardware-Bring-Up).
 
 ## Firmware at a glance
 
@@ -13,7 +13,8 @@ How the firmware and the Android app are built: components, tasks, data flow, th
 | Board support | `waveshare/esp32_s3_touch_amoled_1_75` 3.0.1 (managed component) |
 | GUI | LVGL 9.4 |
 | BLE | NimBLE, peripheral only |
-| Other dependencies | XPowersLib v0.3.3 (git), cJSON and mbedtls from ESP-IDF |
+| Other dependencies | XPowersLib v0.3.3 (git), `esp_codec_dev` 1.5.11 (the ES7210; comes with the board support), cJSON and mbedtls from ESP-IDF |
+| Wi-Fi | soft-AP and lwIP, only while a recording session is open |
 | Chip | ESP32-S3R8, 240 MHz, 16 MB flash (QIO), 8 MB octal PSRAM at 80 MHz |
 | Version | `PROJECT_VER "0.1.0"`, project name `drillbalancer` |
 
@@ -25,15 +26,16 @@ All under `firmware/components/`, plus `firmware/main/`.
 
 | Component | Files | Job | Host-tested |
 |---|---|---|---|
-| `level` | `level_math.c`, `fusion.c`, `level.c`, `accel_cal.c`, `vibration.c`, `turn.c` | Vectors and quaternions; Mahony fusion with gyro bias learning; level modes, zero, tolerance bands, mount-calibration fit; six-position accelerometer calibration; running-motor (vibration) detector; turn detector for the power policy | yes (pure C) |
+| `level` | `level_math.c`, `fusion.c`, `level.c`, `accel_cal.c`, `vibration.c`, `turn.c`, `lpf.c` | Vectors and quaternions; Mahony fusion with gyro bias learning; level modes, zero, tolerance bands, mount-calibration fit; six-position accelerometer calibration; running-motor (vibration) detector; turn detector for the power policy; the software stand-in for the chip's LPFs under the recording profiles | yes (pure C) |
 | `app_core` | `app_state.c` | The shared state snapshot (including the `vibrating` flag), the command queue, the activity timestamp, the common millisecond clock | |
 | `settings` | `settings.c`, `settings_store.c` | Defaults, validation, JSON form (cJSON); NVS storage with version and CRC | `settings.c` |
 | `board` | `pmu.cpp`, `pmu_events.c` | AXP2101 setup (charger, fuel gauge, PWR key, IRQs), status and event polling, rails off before sleep | `pmu_events.c` (register decoding) |
-| `imu` | `imu.c`, `imu_frame.c` | QMI8658 register driver: FIFO, gap filling, rate measurement, self-test, wake-on-motion | `imu_frame.c` (frame decoding) |
+| `imu` | `imu.c`, `imu_frame.c` | QMI8658 register driver: FIFO, gap filling, rate measurement, self-test, wake-on-motion; the profiles (LEVEL, and RAW448, RAW448_16G, RAW897 for recordings) and the raw frames with their timestamp runs | `imu_frame.c` (frame decoding, profiles, gap plan) |
 | `power` | `power_fsm.c`, `power.c` | ACTIVE / DIM / SLEEP / OFF state machine, with the 3 min vibration hold; applying it: brightness, touch sleep, deep sleep, power-off | `power_fsm.c` |
 | `ui` | `ui.c`, `ui_level.c`, `ui_settings.c`, `ui_cal.c`, `ui_logic.c`, `fonts/` | LVGL screens: level views, settings list, calibration guides, overlays | `ui_logic.c`; the screens via the UI preview |
 | `ble` | `ble_service.c`, `ble_codec.c` | NimBLE GATT server, pairing, link policy; packet building and parsing | `ble_codec.c` |
 | `ota` | `ota_proto.c`, `ota_update.c` | Transport-independent OTA protocol; `esp_ota_*` sink, project check, rollback confirm | `ota_proto.c` |
+| `recorder` | `rec_stream.c`, `rec_ring.c`, `rec_fsm.c`, `rec_ts.c`, `rec_util.c`, `recorder.c`, `rec_wifi.c`, `rec_audio.c` | The training-data recorder: stream format, PSRAM ring, session/take state machine, time keeping; the `rec` task, the Wi-Fi soft-AP and TCP stream server, I2S capture from the ES7210 | the `rec_*` files except `rec_wifi.c` and `rec_audio.c` |
 | `main` | `app_main.c`, `sensor_task.c`, `control.c` | Boot sequence, sensor task, control task | |
 
 All components except `app_core` are compiled with `-Wdouble-promotion -Wshadow` (the ESP32-S3 FPU is single precision, so accidental double math is treated as a bug).
@@ -49,6 +51,13 @@ flowchart TB
   BLE[ble] --> CORE
   BLE --> SET[settings]
   BLE --> OTA[ota]
+  BLE --> REC[recorder]
+  UI --> REC
+  SENS --> REC
+  CTRL --> REC
+  REC --> CORE
+  REC --> IMU
+  REC --> SET
   UI --> SET
   SENS --> IMU[imu]
   SENS --> LEVEL[level]
@@ -67,23 +76,30 @@ flowchart TB
   APP --> SENS
   APP --> UI
   APP --> BLE
+  APP --> REC
 ```
 
 ## Tasks
 
 | Task | Priority / core | Stack | Job |
 |---|---|---|---|
-| `sensor` (`main/sensor_task.c`) | 10, core 1 | 4096 | Every 20 ms (50 Hz): drain the IMU FIFO (batches of 64), apply the accelerometer calibration, run fusion on every sample, compute the level reading, publish it; feed the calibration collectors |
+| `sensor` (`main/sensor_task.c`) | 10, core 1 | 4096 | Every 20 ms (50 Hz): drain the IMU FIFO (batches of 64), apply the accelerometer calibration, run fusion on every sample, compute the level reading, publish it; feed the calibration collectors; hand the raw frames to the recorder's tap; switch the IMU profile the recorder asks for |
+| `rec_mic` (`components/recorder/src/rec_audio.c`) | 9, core 1 | 3072 | During a take with microphones: read the I2S DMA blocks (256 frames, 16 ms) into AUDIO records |
 | LVGL | 6 | | The UI. A UI timer runs every 66 ms (about 15 Hz) and reads `app_state` snapshots |
 | `control` (`main/control.c`) | 5 | 6144 | Execute app commands (from UI and BLE), waiting up to 200 ms for one; poll AXP2101 events every 200 ms and status every 500 ms; run the power state machine every loop |
+| `rec` (`components/recorder/src/recorder.c`) | 5 | 4096 | The recorder's state machine: rec_ctrl commands, Wi-Fi, TCP, BLE and IMU events, a 100 ms tick (timeouts, LEVEL records at 10 Hz, STATS at 1 Hz); short steps only, so a command is answered within milliseconds |
+| `rec_tx` (`components/recorder/src/rec_wifi.c`) | 4, core 0 | 4096 | Brings the soft-AP up and down (asked for by `rec`, which never waits for it); the stream server on 192.168.4.1:47100: HELLO check, HELLO_OK once `rec` holds the client, then sends the ring to that one client (Nagle on, END pushed) |
 | NimBLE host | core 0 | 6144 | GATT, pairing, config writes (cJSON, NVS), OTA flash writes |
-| esp_timer | | | Angle notifications every 100 ms, status changes and a 1 s heartbeat, the OTA timeout, the reboot after OTA |
+| Wi-Fi, lwIP, event loop | IDF | | Only while a recording session is open |
+| esp_timer | | | Angle notifications every 100 ms, status changes and a 1 s heartbeat, rec_state notifications, the OTA timeout, the reboot after OTA, the recorder tick |
 
 The stack sizes are `TODO(hw)`: their high-water marks are to be measured (bring-up step 26).
 
 ### Rules between tasks
 
-- The UI and BLE **never touch the sensor, the PMU or other hardware**. They read `app_state` snapshots and post commands. The control task executes the commands.
+- The UI and BLE **never touch the sensor, the PMU or other hardware**. They read `app_state` snapshots and post commands. The control task executes the commands. Recorder commands (BLE rec_ctrl, the REC pill's stop) go to the recorder's own queue, since a take's parameters do not fit an app command.
+- The recorder's producers (the sensor tap, audio capture, touch and vibration events, the `rec` task's LEVEL and STATS) push whole records into one ring, each through a gate the state machine opens and closes, so nothing of a take follows its END.
+- **OTA, a calibration and a recording session exclude each other** through one arbiter in `app_state`: `app_excl_acquire()` takes the device (an atomic test and set) at the OTA START, the calibration start (control task) and the session's OPEN (`rec` task), and `app_excl_release()` gives it back when the transfer ends, the calibration ends, or the session is closed and Wi-Fi is down. The BLE command write and the screen's calibration guides look at the owner first and refuse a calibration start where it was asked for (BUSY; a text on the screen); one that slips past them is counted as refused (`app_cal_status_t.refused`), which the guide shows too.
 - The sensor task owns the fusion filter, the level state and the calibration collectors. The control task reaches them only through `sensor_*()` calls, which take a mutex. The sensor task holds that mutex only while it runs one batch through the filter, never during I2C.
 - Each producer has one setter in `app_state`; every consumer gets a consistent copy.
 - Every settings writer goes through `settings_update()` (read-modify-write under a mutex). Every store posts `APP_CMD_SETTINGS_CHANGED`, and the control task then reloads everything derived from the settings. That reload is the only way a setting reaches the sensor task.
@@ -109,7 +125,7 @@ flowchart LR
 
 Step by step:
 
-1. **IMU.** The QMI8658 runs at ±4 g and ±512 dps, ODR 448.4 Hz, with its on-chip low-pass filters (gyro about 24 Hz, accel about 12 Hz) and the FIFO in stream mode (128 samples).
+1. **IMU.** The QMI8658 runs at ±4 g and ±512 dps, ODR 448.4 Hz, with its on-chip low-pass filters (gyro about 24 Hz, accel about 12 Hz) and the FIFO in stream mode (128 samples). During a recording take it may run a RAW profile instead (LPFs off; ±4 g or ±16 g at 448.4 Hz, or 896.8 Hz): then every batch goes through a software copy of those LPFs (`lpf.c`, a 2nd-order Butterworth per axis) before step 3, and the recorder records the unfiltered frames.
 2. **Read.** Every 20 ms the sensor task reads up to 64 samples. Samples lost while the FIFO is in read mode are found with the TIMESTAMP counter and filled in by interpolation, so the fusion time step stays fixed. The real sample rate is measured against `esp_timer` (2 s baseline; accepted within 10 % of nominal).
 3. **Calibrate.** If a sensor calibration is stored, each accelerometer sample is corrected: `(raw - bias) * scale` per axis.
 4. **Fuse.** Every sample goes through the Mahony filter. See [Angle math](#angle-math).
@@ -119,6 +135,34 @@ Step by step:
 8. **Consumers.** The UI redraws from the snapshot at about 15 Hz. BLE builds an angle packet every 100 ms. See [BLE protocol](BLE-Protocol).
 
 **IMU lost.** If no new samples arrive for 200 ms, the sensor task logs `IMU lost: ...`, marks the IMU as lost and retries the init every 2 s. Meanwhile it publishes `imu_ok = false` with status OFF, so nothing ever shows green for a frozen reading. The UI shows "NO SENSOR" and ignores tap-to-zero. After a re-init, the fusion restarts at yaw 0, so the yaw reads invalid until the next zero.
+
+## Recording path
+
+The training-data recorder (`components/recorder`) records the IMU samples as the chip delivers them (without the gap filling, and under a RAW profile without the chip's low-pass filters), both microphones and the device's level reading. BLE only controls it; the data goes over the device's own Wi-Fi soft-AP. The protocol is on [BLE protocol](BLE-Protocol#recorder), the dataset it becomes on [Training data](Training-Data).
+
+```mermaid
+flowchart LR
+  ST[sensor task] -->|IMU: raw FIFO frames<br/>per timestamp run;<br/>EVENT VIB_START/STOP| RING[(stream ring<br/>4 MB PSRAM)]
+  MIC[rec_mic task<br/>ES7210, I2S 16 kHz] -->|AUDIO| RING
+  REC[rec task] -->|SESSION, LEVEL 10 Hz,<br/>STATS 1 Hz, EVENT, END| RING
+  UI[UI touches] -->|EVENT TOUCH| RING
+  RING --> TX[rec_tx task]
+  TX -->|TCP 47100<br/>soft-AP| PHONE[app]
+  PHONE -->|rec_ctrl over BLE| REC
+  REC -->|rec_state| PHONE
+  REC -->|IMU profile| ST
+```
+
+1. **Session.** OPEN allocates the ring and takes the device in the arbiter (no OTA or calibration meanwhile); `rec_tx` brings up the soft-AP `DB-XXXX-YYYY` (WPA2, a new 20-character passphrase per session, channel 6, one station). The phone joins, sends HELLO with the session token and gets HELLO_OK.
+2. **Take.** TAKE_START sets the IMU profile (the sensor task applies it at its next pass), switches the microphones on if the take has any, and opens the gates of the producers. Every record goes into the ring whole; a record that does not fit is dropped, but its `seq` is still used, so the app sees the gap.
+3. **IMU.** The sensor task hands each FIFO read's raw frames to the recorder (a non-blocking copy), split into runs of consecutive chip timestamps. The level pipeline still gets the gap-filled samples; the recording gets only real ones, and the gaps show as timestamp jumps.
+4. **Audio.** `rec_audio.c` runs its own RX-only I2S channel on the board's pins (16 kHz, 16-bit stereo, MCLK 256 x fs) and the ES7210 with the take's microphones and gain. Each 256-frame DMA block gets an `esp_timer` timestamp; the microphones are powered only during a take.
+5. **Sending.** `rec_tx` sends the ring to the one client. A send blocked for 10 s, the station leaving or TCP keepalive (5 s idle, 3 probes 2 s apart) loses the client: the take stops without END and the session waits for the phone again.
+6. **End.** STOP, `max_s`, the battery (below 8 % without USB), or the IMU lost for 5 s end the take: its sources stop first, then the rest of the ring goes out and END last (DRAINING, at most 2 s; what is left after that is dropped and counted in END). A shutdown (sleep, power-off, reboot) instead drops what was not sent, queues END at once and closes the session. CLOSE, the BLE grace (120 s) and a shutdown drain the ring for 200 ms, end the stream with a FIN, give the client 1 s to close, and then take Wi-Fi down completely.
+
+The pure parts are host-tested and also built into the simulator: `rec_stream` (the record format), `rec_ring`, `rec_fsm` (sessions, takes, faults; its output is a bitmask of actions the glue carries out), `rec_ts` (24-bit TIMESTAMP extension, rate estimates) and `rec_util` (AP credentials, the HELLO check, audio channel selection, the tap's bookkeeping).
+
+**Raw profiles and the level.** Under RAW448, RAW448_16G and RAW897 the chip's low-pass filters are off, so the recording sees the motor's vibration. The sensor task then runs fusion, the level, both detectors and the calibration collectors on a filtered copy (`lpf.c`: a 2nd-order Butterworth per axis at the LEVEL profile's corners, accel 11.9 Hz and gyro 24.2 Hz). A profile switch changes only the decode scale and the filter, which goes on from the last sample, so the reading, the zero and the WALL heading do not jump. A measured sample rate stays in use across the switch (scaled to the new ODR). The filter cannot undo aliasing; bring-up step 31 compares it with the chip.
 
 ## Angle math
 
@@ -198,7 +242,8 @@ flowchart TD
   D --> E[I2C + PMU init: charger configured first]
   E --> F[display + brightness, headless if it fails]
   F --> G[IMU init, on failure the sensor task retries]
-  G --> H[start sensor task]
+  G --> R[recorder init: rec, rec_tx, rec_mic tasks]
+  R --> H[start sensor task]
   H --> I[UI init, only with a display]
   I --> J[BLE init, also creates OTA]
   J --> K[start control task]
@@ -229,12 +274,13 @@ The power states after boot are on [Power and sleep](Power-and-Sleep).
 
 - There is no factory partition; rollback is enabled.
 - ota_1 ends at `0xC20000`, so about 3.9 MB at the end of the flash is unused.
-- NVS holds the settings (namespace `db`) and the BLE bonds (namespace `nimble_bond`).
+- The image is about 1.7 MB (with the recorder's Wi-Fi and lwIP), so each slot has about 4.3 MB to spare.
+- NVS holds the settings (namespace `db`), the BLE bonds (namespace `nimble_bond`) and the recorder's board-id salt (namespace `recorder`). Wi-Fi stores nothing there.
 
 ## Configuration
 
 - `firmware/sdkconfig.defaults` holds the board-wide options (target `esp32s3`, flash and partitions, PSRAM, caches, LVGL, rollback, console on USB Serial/JTAG).
-- `firmware/sdkconfig.d/*.defaults` holds one fragment per feature: `ble`, `board`, `main`, `ui`. They are applied in name order after `sdkconfig.defaults`.
+- `firmware/sdkconfig.d/*.defaults` holds one fragment per feature: `ble`, `board`, `main`, `recorder`, `ui`. They are applied in name order after `sdkconfig.defaults`. `recorder` puts Wi-Fi and lwIP buffers in PSRAM where they can go, keeps the Wi-Fi code out of IRAM and sizes the TCP send buffer.
 - Defaults apply only to options not yet in `sdkconfig`. After changing a defaults file, delete `firmware/sdkconfig` and `firmware/build/`.
 - `DB_COMPONENTS="board;imu"` builds only some components (plus `main` and their dependencies); see [Development and testing](Development-and-Testing).
 
@@ -244,10 +290,16 @@ Kotlin, Jetpack Compose (Material 3), one activity, coroutines and Flow, manual 
 
 | Package | Content |
 |---|---|
-| `protocol` | The wire contract, no Android code: UUIDs, angle/status packets, commands, ATT errors, settings JSON with the firmware's limits and cross-field rules, firmware image checks, the OTA wire format and `OtaClient` (a port of `db_client.py`'s transfer loop) |
+| `protocol` | The wire contract, no Android code: UUIDs, angle/status/rec_state packets, commands and rec_ctrl ops, ATT errors, settings JSON with the firmware's limits and cross-field rules, firmware image checks, the OTA wire format and `OtaClient` (a port of `db_client.py`'s transfer loop) |
 | `device` | `DeviceSession`: what the UI sees of one link. StateFlows for connection, angle, status, battery, device info, settings; suspend calls for connect, disconnect, pairing, settings and commands; a cold flow for OTA. Also `DeviceError` and `DisconnectReason` |
 | `ble` | The real implementation: `BleDeviceSession` on `DrillBalancerManager` (a Nordic `BleManager`), `DeviceScanner`, `BlePermissions`, GATT error mapping, `ReconnectPolicy`, `LastDeviceStore` (DataStore) |
-| `ui` | Compose screens and their ViewModels: connect, pairing, live, settings, calibrate, device, firmware update. `SessionViewModel` picks the connect screen or the tabs and owns the `PairingGate` |
+| `recorder` | The training-data engine at app scope: `RecordingController` (session, takes, the stream into a journal per take), `RecorderService` (foreground service and notification), `RecordingStore` (the takes on the phone, recovery of an interrupted journal), `SetupStore` |
+| `recorder/stream` | `StreamDecoder`: the stream records of `rec_stream.h`, incremental, with CRC resync |
+| `recorder/net` | `StreamLink`: `ApLink` joins the device's soft-AP for this app only (`WifiNetworkSpecifier`, no internet capability, the socket from that network); `LanLink` connects over the network the phone is on (the simulator's NO_AP, or the soft-AP joined by hand in the system settings below API 29) |
+| `recorder/export` | `Finalizer`: a take's journal into the dataset files; a pure-Kotlin `FlacEncoder`; muting the audio while the motor is off |
+| `recorder/label` | The auto-detector (pure Kotlin, versioned `DetectParams`), the labels and phases, the review's data |
+| `upload` | Upload to the private GitHub data repo: `TokenVault` (Android Keystore AES-GCM), `HttpGitHubApi` (Git Data API on `HttpURLConnection`), `DatasetUploader` (one commit per recording), `UploadWorker` (WorkManager), `UploadQueue` |
+| `ui` | Compose screens and their ViewModels: connect, pairing, live, settings, calibrate, device, firmware update, and `ui/training` (list, setup, record, review, upload settings). `SessionViewModel` picks the connect screen or the tabs and owns the `PairingGate` |
 
 ```mermaid
 flowchart LR
@@ -260,7 +312,7 @@ flowchart LR
   MGR --> GATT[(Device GATT)]
 ```
 
-- `DrillBalancerApp` creates one scanner, one last-device store and one `BleDeviceSession` per process, so a rotation keeps the link.
+- `DrillBalancerApp` creates one scanner, one last-device store and one `BleDeviceSession` per process, so a rotation keeps the link. It also holds the recorder (`RecordingController`, `RecordingStore`, the auto-labeler) and the upload queue, so a take outlives its screens and a BLE drop.
 - BLE runs on a dedicated handler thread. Nordic's log tag is `DrillBalancerBle`.
 - `PairingGate` wraps every protected action (settings save, mode tab, zero, calibrations, power commands, OTA). If the link is not bonded, or the device answers with an auth error, the action waits on the pairing screen and runs again after pairing.
 - Reconnect backoff: 1, 2, 4, 8, 15 s (`ReconnectPolicy`); after a reboot or a firmware update the first attempt waits 3 s more. Drops that a retry cannot fix (sleep, power off, factory reset, `ble` switched off, Bluetooth off on the phone, wrong device) are not retried.
@@ -271,7 +323,7 @@ The screens are described on [Android app](Android-App). The protocol it speaks 
 
 ### Firmware as the source of truth
 
-The firmware headers define the protocol. The app's `FirmwareConformanceTest` parses `ble_protocol.h`, `ota_proto.h`, `settings.h`, `level.h`, `accel_cal.h`, `app_state.h`, `ui_logic.c`, `ui_priv.h`, `partitions.csv` and more, and fails when a constant, limit, default, colour or packet layout in the app no longer matches. Change the firmware header first, then the app, then run the tests. See [Development and testing](Development-and-Testing).
+The firmware headers define the protocol. The app's `FirmwareConformanceTest` parses `ble_protocol.h`, `ota_proto.h`, `settings.h`, `level.h`, `accel_cal.h`, `app_state.h`, `ui_logic.c`, `ui_priv.h`, `partitions.csv` and more, and fails when a constant, limit, default, colour or packet layout in the app no longer matches. `RecStreamConformanceTest` does the same for the stream format in `rec_stream.h`, and `StreamVectorsTest` decodes the firmware's golden stream (`test_rec_golden.c`) field by field, with the values the dataset tools' own decoder checks. Change the firmware header first, then the app, then run the tests. See [Development and testing](Development-and-Testing).
 
 ## Related pages
 
@@ -279,4 +331,5 @@ The firmware headers define the protocol. The app's `FirmwareConformanceTest` pa
 - [Power and sleep](Power-and-Sleep): the power state machine in detail
 - [BLE protocol](BLE-Protocol) and [Firmware update (OTA)](Firmware-Update-OTA)
 - [Simulator](Simulator): the same C core on a PC
+- [Training data](Training-Data): what the recorder's takes become
 - [Development and testing](Development-and-Testing): building and testing each part

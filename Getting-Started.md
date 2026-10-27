@@ -58,10 +58,11 @@ What happens on the first build:
   `firmware/managed_components/`: the Waveshare BSP 3.0.1, LVGL 9.4 and
   XPowersLib v0.3.3.
 - `sdkconfig` is generated from `sdkconfig.defaults`, then
-  `sdkconfig.d/*.defaults` in name order (`ble`, `board`, `main`, `ui`). The
-  target `esp32s3` is pinned in `sdkconfig.defaults`.
+  `sdkconfig.d/*.defaults` in name order (`ble`, `board`, `main`,
+  `recorder`, `ui`). The target `esp32s3` is pinned in `sdkconfig.defaults`.
 - The image lands in `firmware/build/drillbalancer.bin`. A local build was
-  about 1.2 MB, in a 6 MB OTA slot.
+  about 1.7 MB (Wi-Fi for the training-data recorder included), in a 6 MB
+  OTA slot.
 
 If you change a defaults file later, delete `firmware/sdkconfig` and
 `firmware/build/` before you build again. Defaults only apply to options
@@ -123,6 +124,8 @@ Next steps on a new device:
    [Calibration](Calibration).
 2. Clip the device on the drill and run the **mount calibration**.
 3. Learn the gestures in [Using the device](Using-the-Device).
+4. Optional: record [training data](Training-Data) with the app. It needs a
+   private GitHub repository of your own for the uploads.
 
 ## 7. Install the Android app
 

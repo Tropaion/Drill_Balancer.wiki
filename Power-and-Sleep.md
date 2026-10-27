@@ -4,7 +4,7 @@ The device dims when you leave it alone, goes to deep sleep a little later,
 wakes when you move it, and finally powers itself off. This page explains
 the rules and the timings.
 
-> **Status:** the state machine is host-tested (`test_power_fsm`, 56 cases)
+> **Status:** the state machine is host-tested (`test_power_fsm`, 58 cases)
 > and runs in the [Simulator](Simulator). None of it has run on the real
 > board. Current draw in every state, and therefore battery runtime, is *to
 > be measured*. The wake-on-motion threshold and the vibration detector's
@@ -121,6 +121,11 @@ The device dims as usual, but does not enter deep sleep on its own while:
 - a calibration is running (it is cancelled after `sleep_s` + 5 min of no
   activity, so this cannot last forever; a running drill can push that back
   by at most 3 min);
+- a recording session is open (the training-data recorder's soft-AP is up,
+  from OPEN until the session closes; a session left 15 min without a
+  running take closes by itself (reason IDLE), and one whose phone is gone
+  for 120 s too). It does
+  not hold off the low-battery power-off;
 - a paired (authenticated) BLE link has written something in the last
   10 minutes. Pairing counts as a write, so pairing keeps the device awake
   for about 10 minutes. A link that only reads or listens does not block
@@ -128,14 +133,20 @@ The device dims as usual, but does not enter deep sleep on its own while:
 - USB power (VBUS) is present.
 
 A PWR short press or the BLE sleep command puts the device to sleep at
-once, without these checks.
+once, without these checks. A recording is ended first (see below).
 
 ## Deep sleep
 
 What the firmware does when it goes to sleep (`power.c`, `control.c`):
 
-1. Saves a settings edit still waiting in the UI's 1 s debounce, stops the
-   sensor task and shuts down BLE.
+1. Ends a recording session (`recorder_shutdown()`): a running take stops
+   with reason SHUTDOWN, what was not sent yet is dropped and END is queued,
+   the stream gets up to 200 ms to send it, then it ends (FIN) and the app
+   gets up to 1 s to read up to it and close, then the soft-AP goes down.
+   This waits until Wi-Fi is down (usually well under a second, at most
+   about 5 s), and no new session opens after it until the next boot.
+   Then saves a settings edit still waiting in the UI's 1 s debounce, stops
+   the sensor task and shuts down BLE.
 2. Sets the display brightness to 0. (The panel's sleep command is not
    sent, because the BSP hides the panel handle; a bring-up check.)
 3. Sends the touch controller its sleep command (0xD105 at 0x5A).
@@ -176,8 +187,10 @@ until moved.
 
 ## Power-off
 
-`power_off()` turns the display off, quiets the PMU interrupts and asks the
-AXP2101 to cut the power. The firmware then waits 1 s. If it is still
+Power-off (the PWR hold, the BLE command and the low-battery off) and a
+reboot end a recording the same way first (`recorder_shutdown()`, as in
+step 1 above). `power_off()` then turns the display off, quiets the PMU
+interrupts and asks the AXP2101 to cut the power. The firmware then waits 1 s. If it is still
 running after that (for example because USB keeps it powered), it falls back
 to deep sleep with wake-on-motion and no timer.
 
@@ -190,6 +203,7 @@ What happens with USB plugged in while off is a bring-up check (step 6).
 | Below 10 % | Red battery icon on screen; the app's Device tab shows the charge in red |
 | Below 10 %, not charging, no USB | A **LOW NN%** banner on screen |
 | Below 5 %, not charging, no USB | Automatic power-off (OFF) |
+| Below 15 % or 8 %, no USB, while recording | No new take below 15 %; a running take stops below 8 % (reason BATTERY) |
 
 The automatic power-off is armed 5 s after start-up, so a fuel gauge that
 has not settled yet cannot switch the device off right after boot. Whether
@@ -237,6 +251,8 @@ Bring-up step 21 measures the current on the battery side for:
 - power-off (should be in the µA range).
 
 These numbers will give the battery runtime. They do not exist yet.
+Bring-up step 35 adds the current while recording (soft-AP up, BLE
+connected, both microphones) and the case temperature after a 20 min take.
 
 Bring-up step 14 tunes the vibration detector: the drill held still must
 read *running* in nearly every window, handling, walking and the bench must

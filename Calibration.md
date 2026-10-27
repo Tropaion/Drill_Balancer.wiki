@@ -10,7 +10,7 @@ Both can be started on the device (Settings) or in the
 settings (NVS) and survive reboots and sleep.
 
 > **Status:** the calibration math is host-tested (`test_accel_cal`, 24
-> cases; `test_level`, 36 cases) and runs in the [Simulator](Simulator).
+> cases; `test_level`, 37 cases) and runs in the [Simulator](Simulator).
 > Nothing has been calibrated on a real board yet. Real-world accuracy is
 > *to be measured*.
 
@@ -162,6 +162,10 @@ smallest eigenvalue, flipped to point along -Z. The checks:
 - A calibration started **over BLE** is also cancelled when that client
   disconnects. The app then says: "The calibration was cancelled because
   the connection dropped. Start it again." Keep the phone close.
+- A calibration does not start while a training-data recording session or
+  a firmware update is open: the device shows "Not now: a recording
+  session is open." (or "Not now: an update is running."), and the app
+  gets BUSY (0x86). Finish that first.
 
 ## Checking the state
 

@@ -61,6 +61,8 @@ Details:
   any button sees it, on every screen. Touch again to act.
 - A mode change is stored in the settings, so the device starts in the last
   mode after a reboot or a wake from sleep.
+- **During a training-data take, touches do nothing** except on the REC
+  pill (see [below](#recording-training-data)).
 
 ## Modes
 
@@ -137,9 +139,30 @@ without a zero.
 | Pairing passkey | A phone or PC is pairing: 6 digits and "Enter this code on your phone" | [render](https://raw.githubusercontent.com/Tropaion/Drill_Balancer/main/docs/images/device-passkey.png) |
 | OTA progress | A firmware update is running: "Updating", percent, "Do not switch off" | [render](https://raw.githubusercontent.com/Tropaion/Drill_Balancer/main/docs/images/device-ota.png) |
 | ZERO toast | After a tap-to-zero | [render](https://raw.githubusercontent.com/Tropaion/Drill_Balancer/main/docs/images/device-zero.png) |
+| **REC** pill | A training-data recording session is open: red pill where the mode title is, "REC ready" between takes, "REC mm:ss" during a take. Below the LOW banner when both show. | |
 
 To protect the AMOLED from burn-in, the level content shifts by up to 4 px
 on a 3x3 grid every 3 minutes.
+
+## Recording (training data)
+
+The app can record the raw sensor and both microphones for the
+[training data](Training-Data). The device only shows it:
+
+- While a session is open, a red **REC** pill covers the mode title:
+  "REC ready" between takes, "REC mm:ss" (the take's time) during a take.
+  The level keeps working underneath.
+- During a take the screen ignores touches (no zero, no mode change, no
+  settings), because each touch is written into the recording instead.
+  **Hold the pill for 2 s** to stop the take on the device. As "REC ready"
+  the pill is only a label; touches go to the screen beneath it.
+- While a session is open the device dims as usual but does not go to
+  deep sleep. A calibration does not start (the guide says "Not now: a
+  recording session is open."), and a firmware update is refused too;
+  finish the session in the app first.
+- The PWR key (sleep or off) and the low-battery power-off still work;
+  they end the take first. Below 8 % battery without USB a take stops,
+  below 15 % none starts.
 
 ## Settings screen
 
@@ -209,4 +232,5 @@ moved the device. Details, including the PWR key, are in
 - [Settings reference](Settings-Reference)
 - [Power and sleep](Power-and-Sleep)
 - [Android app](Android-App)
+- [Training data](Training-Data)
 - [FAQ](FAQ)

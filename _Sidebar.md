@@ -12,6 +12,7 @@
 - [Calibration](Calibration)
 - [Power and sleep](Power-and-Sleep)
 - [Android app](Android-App)
+- [Training data](Training-Data)
 
 **Reference**
 - [Settings reference](Settings-Reference)

@@ -2,14 +2,20 @@
 
 The companion app shows the live level, edits every setting, runs both
 calibrations, sends power commands and updates the firmware, all over
-Bluetooth LE. Source: `app/` (Kotlin, Jetpack Compose with Material 3,
-Nordic Android-BLE-Library). Package `dev.drillbalancer`, version 0.1.0.
+Bluetooth LE. It also records [training data](Training-Data) from the
+device over the device's own Wi-Fi, labels it, and uploads it to your
+private GitHub data repo. Source: `app/` (Kotlin, Jetpack Compose with
+Material 3, Nordic Android-BLE-Library, WorkManager). Package
+`dev.drillbalancer`, version 0.1.0.
 
 > **Status:** the app is written and passes its JVM tests (unit, Robolectric
 > and Roborazzi screenshot tests). It has not been used with a real board,
 > because there is none yet. It has been tested end to end on a real phone
 > against the PC [Simulator](Simulator). The app README's
-> "First run on real hardware" checklist (14 items) is still open.
+> "First run on real hardware" checklist (16 items) is still open.
+> The training-data part ran in the Android emulator on takes the app's
+> engine recorded from the simulator (finalize, review, upload); recording
+> on a real phone, with the Wi-Fi join, is still to come.
 >
 > The screenshots below are the committed Roborazzi reference images
 > (rendered on the JVM, 720x1560 unless noted). Values in them, such as
@@ -30,6 +36,16 @@ Nordic Android-BLE-Library). Package `dev.drillbalancer`, version 0.1.0.
 | 12 and newer (API 31+) | *Nearby devices* (`BLUETOOTH_SCAN` with `neverForLocation`, `BLUETOOTH_CONNECT`) | Bluetooth on |
 | 8 to 11 (API 26-30) | *Location* (`ACCESS_FINE_LOCATION`) | Bluetooth on, location services on (Android needs it to scan for BLE) |
 
+Recording [training data](Training-Data) also needs (asked when you start
+a recording session):
+
+| Android version | Permissions asked at run time | Also needed |
+|---|---|---|
+| 17 and newer | *Nearby devices* (Wi-Fi, `NEARBY_WIFI_DEVICES` with `neverForLocation`), *Notifications* (optional; a refusal does not stop the recording), local network (`ACCESS_LOCAL_NETWORK`) | |
+| 13 to 16 | *Nearby devices* (Wi-Fi), *Notifications* (optional; a refusal does not stop the recording) | |
+| 10 to 12 | *Location* | location services on (Android needs it to join a network) |
+| 8 and 9 | none | you join the device's Wi-Fi in the system settings |
+
 The app does not use your location. `BLUETOOTH` and `BLUETOOTH_ADMIN` are
 declared for Android 11 and older only. App backup is off.
 
@@ -43,12 +59,19 @@ flowchart LR
   T --- K[Calibrate]
   T --- D[Device]
   D -->|Firmware update| F[Firmware update]
+  D -->|Recordings| R[Training data]
+  C -->|Training data| R
+  R --> N[New recording] --> Rec[Record]
+  R --> V[Review]
+  R --> U[Upload settings]
   P[Pairing] -.->|covers everything while an action waits for a bond| T
 ```
 
 The connect screen shows until a device is connected. Then the app shows
 four bottom tabs: **Live, Settings, Calibrate, Device**. *Firmware update*
-is a sub-screen of Device.
+and *Training data* are sub-screens of Device. *Training data* is also on
+the connect screen: its list, the reviews and the upload settings work
+without a device.
 
 The top bar shows the device name, a link line and the battery:
 
@@ -221,8 +244,8 @@ result messages: [Calibration](Calibration).
 - **Battery**: charge (red below 10 %), voltage, charging (Charged /
   Charging / USB connected / No), power state (Active / Dimmed / Asleep /
   Off).
-- Buttons: *Firmware update*, *Sleep*, *Reboot*, *Power off*, *Disconnect*,
-  *Factory reset*.
+- Buttons: *Firmware update*, *Recordings* (section *Training data*),
+  *Sleep*, *Reboot*, *Power off*, *Disconnect*, *Factory reset*.
 
 | Action | Confirmation text |
 |---|---|
@@ -269,6 +292,53 @@ fails at once ("The connection dropped during the transfer…"); start it
 again after the app has reconnected. Protocol,
 checks and rollback: [Firmware update (OTA)](Firmware-Update-OTA).
 
+### Training data
+
+How to set up the data repo and record, step by step:
+[Training data](Training-Data). The screens:
+
+<img src="https://raw.githubusercontent.com/Tropaion/Drill_Balancer/main/app/src/test/screenshots/dev.drillbalancer.ui.training.TrainingScreenshotTest.listMixed.png" width="240" alt="Training data: list"> <img src="https://raw.githubusercontent.com/Tropaion/Drill_Balancer/main/app/src/test/screenshots/dev.drillbalancer.ui.training.TrainingScreenshotTest.setup.png" width="240" alt="New recording: setup"> <img src="https://raw.githubusercontent.com/Tropaion/Drill_Balancer/main/app/src/test/screenshots/dev.drillbalancer.ui.training.TrainingScreenshotTest.recording.png" width="240" alt="Recording a take">
+
+| Screen | What it shows |
+|---|---|
+| **List** (*Device → Recordings*, or *Training data* on the connect screen) | *New recording*, the *Upload settings* line, and one row per recording: title (material, thickness, mode), date, length, size, the local stage and the upload stage. Every row but the take being recorded opens the review. |
+| **New recording** | The session's labels (material, thickness, mode, bit, drill type, motor, drill model, gear, speed setting, notes; remembered), the microphones, their gain (0-37 dB, default 6) and the longest take (1, 2, 5, 10 or 20 min, default 5). Hammer mode records ±16 g, the rest ±4 g. Hammer with a drill/driver or an impact driver, and screw with an SDS rotary hammer, show an amber hint; Start still records. *Start recording session* stays off, with the reason, while no device is connected, its firmware has no recorder, or a number field is not a number. After a refused permission (or with location services off on Android 10-12) an amber note offers *App settings* or *Location settings*. |
+| **Record** | Starting the recorder, joining the device's Wi-Fi ("Waiting for your approval" the first time on Android 10+, the network and password on Android 8-9), connecting, then *Start take* / *Stop take* and *Finish session*. During a take: the time, the IMU profile, a 5 s acceleration sparkline, a level per microphone and the stream's counters. *Review* under the last take. |
+| **Review** | Four signal lanes with phase bands, marker handles and count handles, zoom and pan, add, delete, move, tags, *Save* / *Accept all* / *Discard*. See [Training data](Training-Data#reviewing). |
+| **Upload settings** | Repository, token, test, options and the queue (below). |
+
+Local stages: *Recording*, *Interrupted*, *Needs review*, *Saved*. Upload
+stages: *Not uploaded*, *Queued*, *Uploading n %*, *Uploaded*, *Upload
+failed* with the reason and *Retry upload* (or *Upload settings* when only
+the token or the repository name can fix it).
+
+A recording session runs in a foreground service, so the session goes on
+with the screen off. Its notification has *Stop* during a take (with the
+take time) and *Finish* (ends the session) between takes.
+The record screen keeps the display on. A Bluetooth drop does not stop a
+take ("Bluetooth to the device is lost. The stream goes on; without
+Bluetooth the device ends the take after 2 minutes."). A recording needs
+500 MB free on the phone.
+
+<img src="https://raw.githubusercontent.com/Tropaion/Drill_Balancer/main/app/src/test/screenshots/dev.drillbalancer.ui.training.review.ReviewScreenshotTest.reviewDenseTake.png" width="240" alt="Review: count handles"> <img src="https://raw.githubusercontent.com/Tropaion/Drill_Balancer/main/app/src/test/screenshots/dev.drillbalancer.ui.training.review.ReviewScreenshotTest.reviewDenseTakeZoomed.png" width="240" alt="Review: zoomed in"> <img src="https://raw.githubusercontent.com/Tropaion/Drill_Balancer/main/app/src/test/screenshots/dev.drillbalancer.ui.training.upload.UploadScreenshotTest.uploadOptionsAndQueue.png" width="240" alt="Upload settings: options and queue">
+
+#### Upload settings
+
+| Part | What it does |
+|---|---|
+| Repository | `owner/name` of your private data repo (prefilled with the project's own; replace it); *Save repository* when changed |
+| Token | *No token set*, *Token set* or *Token rejected*; *Set token*, *Replace*, *Remove* (asks first). The token is typed into a password field, stored sealed with AES-256-GCM under an Android Keystore key, and never shown again. The creation steps show while no token is set or it was rejected: "Create it on GitHub > Settings > Developer settings > Fine-grained tokens: only this repo, Contents read and write." |
+| Test connection | Asks GitHub about the saved repository: found, private, you may write to it, the dataset template is there; warns from 1 GB. Off while the repository field holds an unsaved name. |
+| Wi-Fi only | On by default: uploads wait for Wi-Fi (no mobile data). Switching it moves every queued upload under the new rule. |
+| Keep local copies | Off by default: a take's raw stream is deleted after its upload; the dataset files stay, so its labels can still be edited. |
+| Mute audio while the motor is off | Off by default: silences the sound before the motor starts and after it has stopped, on the phone too, before the upload. Muted sound cannot be brought back. |
+| Queue | Waiting, uploading, failed and uploaded counts, how many need their review first, and *Upload now* (off with "Nothing waits to be sent." when nothing does, and while the token is rejected) |
+
+A saved review is uploaded by itself; uploads run one at a time in
+WorkManager with a progress notification, are retried on network and
+server errors (8 tries) and resume where they stopped. Details:
+[Training data](Training-Data#upload).
+
 ## Connection behaviour
 
 - Connect: 3 retries 300 ms apart, 15 s timeout; each GATT operation times
@@ -304,6 +374,9 @@ checks and rollback: [Firmware update (OTA)](Firmware-Update-OTA).
 | Firmware file rejected | Use a `drillbalancer.bin` from this project, not a bootloader, partition table or another project's image. |
 | "Update not applied" after an update | The new image may have failed its self-test and rolled back. Check the serial log. |
 | Live view shows "NO SENSOR" | The device's IMU is not answering; the firmware retries. Reboot the device if it stays. |
+| "The device's firmware has no recorder" | Update the firmware. |
+| The Wi-Fi join is declined or fails | *Try again*. Android 10-12: location services on. Android 13+: allow *Nearby devices*. |
+| An upload failed | The row says why. Token, repository, conflict and protected-branch failures: see [Training data](Training-Data#troubleshooting). |
 
 ## For developers
 
@@ -319,4 +392,5 @@ without a board, use the [Simulator](Simulator).
 - [Settings reference](Settings-Reference)
 - [BLE protocol](BLE-Protocol)
 - [Firmware update (OTA)](Firmware-Update-OTA)
+- [Training data](Training-Data)
 - [FAQ](FAQ)

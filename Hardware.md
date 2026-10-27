@@ -21,8 +21,9 @@ exactly this board through Waveshare's board support package (BSP `waveshare/esp
 | USB-C cable | Native USB of the ESP32-S3 | Flashing, serial console, charging |
 | A mount for the back of the drill | Not in the repository | Holding board and cell on the drill |
 
-The board also has parts the firmware does not use (ES7210 microphone ADC,
-ES8311 audio codec and amplifier, SD card slot).
+The ES7210 microphone ADC and its two microphones are used only by the
+training-data recorder (see [Training data](Training-Data)). The firmware
+does not use the ES8311 audio codec and amplifier or the SD card slot.
 
 ## Battery
 
@@ -91,6 +92,7 @@ One shared bus from the BSP: SCL GPIO14, SDA GPIO15.
 | QMI8658 IMU | 0x6B | 400 kHz |
 | CST9217 touch | 0x5A | 400 kHz (firmware's sleep command) |
 | TCA9554 I/O expander | 0x20 | BSP |
+| ES7210 microphone ADC | 0x40 | set by `esp_codec_dev` (recorder only, during a take with microphones) |
 
 ### GPIOs
 
@@ -103,6 +105,7 @@ One shared bus from the BSP: SCL GPIO14, SDA GPIO15.
 | Touch reset | 40 (the BSP notes it is shared with the LCD reset) |
 | Touch interrupt | 11 |
 | IMU INT2 (wake-on-motion) | 21 |
+| I2S MCLK / BCLK / WS / DIN (ES7210) | 42 / 9 / 45 / 10 |
 
 IMU INT1 and the AXP2101 IRQ line only reach the TCA9554 expander, not an
 ESP32 pin. Two things follow from that:

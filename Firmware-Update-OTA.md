@@ -104,7 +104,7 @@ Status codes:
 | 1 | BAD_REQUEST | Wrong length, unknown opcode, `image_size` 0, bad chunk |
 | 2 | BAD_STATE | FINISH without START; START/ABORT after a finished transfer; data while idle |
 | 3 | TOO_LARGE | Image larger than the 6 MB slot |
-| 4 | FLASH_ERROR | Flash begin, write or finish failed; image for another project; running image not yet confirmed |
+| 4 | FLASH_ERROR | Flash begin, write or finish failed; image for another project; running image not yet confirmed; a recording session or a calibration has the device |
 | 5 | SIZE_MISMATCH | FINISH before all bytes arrived, or data beyond `image_size` |
 | 6 | HASH_MISMATCH | SHA-256 over the received image does not match START |
 | 7 | SEQ_ERROR | A chunk arrived ahead of the expected seq (a gap) |
@@ -211,6 +211,7 @@ Right before FINISH is written the app expects the link to close for the reboot 
 |---|---|
 | START fails with FLASH_ERROR right after an update | The new image is not confirmed yet. Wait for the self-test (up to about 5 s after boot) and try again. |
 | NACK FLASH_ERROR early in the transfer | The image is for another project, or has no app descriptor. |
+| START fails with FLASH_ERROR while recording or calibrating | OTA, a calibration and a recording session exclude each other. Finish the session ([Training data](Training-Data)) or the calibration first. |
 | HASH_MISMATCH at FINISH | Corrupted transfer or file. Send again. |
 | TOO_LARGE | Image above 6 MB. |
 | Very slow transfer | MTU not raised (18-byte chunks), or a slow connection interval. Check the client's MTU exchange. |

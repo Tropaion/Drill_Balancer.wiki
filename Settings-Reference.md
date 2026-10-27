@@ -10,7 +10,7 @@ Every user setting of the DrillBalancer, with its JSON key, meaning, unit, defau
 
 The firmware is the source of truth: `firmware/components/settings/include/settings.h` (keys, limits) and `firmware/components/settings/src/settings.c` (defaults, validation, JSON). The app's `FirmwareConformanceTest` parses these files and fails if the app's copy of the limits or defaults drifts.
 
-> Status: the settings code is host-tested (`test_settings`, 20 cases) and exercised by the [simulator](Simulator). It has not run on the real board yet.
+> Status: the settings code is host-tested (`test_settings`, 21 cases) and exercised by the [simulator](Simulator). It has not run on the real board yet.
 
 ## Settings table
 
@@ -32,12 +32,12 @@ All ranges are inclusive.
 
 Notes on single keys:
 
-- **`tol` and `near`** decide the colour of the reading. With deviation `e`: `|e| <= tol` is ON_TARGET (green), `|e| <= near` is NEAR (amber), anything else is OFF (white). See [Using the device](Using-the-Device).
+- **`tol` and `near`** decide the colour of the reading. With deviation `e`: `|e| <= tol` is ON_TARGET (green), `|e| <= near` is NEAR (amber), anything else is OFF (white). See [Using the device](Using-the-Device). A [training-data](Training-Data) recording stores the settings of its take's start (`meta.json` `level`); its `off_angle` tag is set when the median deviation while drilling is above that `tol`.
 - **`mode`** is the current level mode. It is stored, so the device starts in the mode it was last in. A swipe on the device, a mode tab in the app and the BLE `SET_MODE` command all store it. A mode change takes effect once it is stored.
 - **`dim_bright`** and **`stale_s`** have no stepper on the device's own settings screen. Change them from the app or another BLE client.
-- **`sleep_s`** is the idle time *from the last activity*, not from the moment the screen dimmed. What counts as activity and what blocks sleep is on [Power and sleep](Power-and-Sleep).
+- **`sleep_s`** is the idle time *from the last activity*, not from the moment the screen dimmed. What counts as activity and what blocks sleep (among others an open training-data recording session) is on [Power and sleep](Power-and-Sleep#what-blocks-deep-sleep).
 - **`off_min`** arms a timer when the device enters deep sleep. When it fires, the device wakes only to power off. With 0 there is no timer and the device stays in deep sleep until it is moved.
-- **`ble` = false** shuts Bluetooth down. Saving it from the app ends the connection; you can switch Bluetooth on again only on the device itself (its settings screen, or a factory reset there).
+- **`ble` = false** shuts Bluetooth down. Saving it from the app ends the connection; you can switch Bluetooth on again only on the device itself (its settings screen, or a factory reset there). During a recording session that is a Bluetooth drop: the take goes on, and the device ends it and the session after 2 minutes without the app ([BLE protocol](BLE-Protocol#recorder)).
 - **`stale_s`**: yaw comes from the gyro alone and drifts. After this time the device shows "Yaw drifts: tap to re-zero" under the yaw bar in wall mode, and sets the `YAW_STALE` flag in the angle packet.
 
 ## Cross-field rules
