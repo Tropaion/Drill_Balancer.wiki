@@ -199,6 +199,7 @@ A pairing where no passkey was shown (Just Works) stays unauthenticated, and tha
 
 - **After a factory reset** (device menu, panel or app): the sim removes the BlueZ bonds it made, as the board forgets its bonds. Remove `DrillBalancer-XXXX` in the phone's Bluetooth settings and pair again. The app asks you to do this.
 - **After deleting `tools/sim/state`:** settings and calibration go back to defaults, but BlueZ keeps the bond (in `/var/lib/bluetooth`). The sim no longer knows it made that bond, so a later factory reset will not remove it. To start clean on both sides, run `bluetoothctl remove <phone address>` on the PC and forget the device on the phone.
+- **Forgotten on the phone only:** the PC keeps its half of the bond. Android then shows "Pair with DrillBalancer-XXXX?" on every connection and the app cannot reconnect: BlueZ asks it to encrypt right at the connect, the board never does. The sim log points this out; run `bluetoothctl remove <phone address>` on the PC and pair again from the app.
 
 The sim works with `db_client.py` the same way; see [BLE protocol](BLE-Protocol) for pairing from a PC.
 
@@ -291,6 +292,7 @@ The pull ends with the take's END. In `firmware/tools/dataset`, `python -m dbdat
 - After a wrong passkey the PC's kernel drops the link about 2 s later (the phone sees `0x13`); the board keeps it. After a cancelled dialog Android drops the link itself, with the board as well.
 - There is no `0x0C` for short keys (BlueZ's `KeySize` needs root).
 - A write on an unencrypted link from a bonded phone gets `0x05` instead of `0x0F`. The app treats both as "pair first".
+- BlueZ asks a bonded phone to encrypt as soon as it connects; the board never asks. A phone that forgot the bond therefore gets Android's pairing prompt right at the connect. With the board it reconnects without one, and the app asks for the passkey when it needs the authenticated link.
 
 **GATT**
 
