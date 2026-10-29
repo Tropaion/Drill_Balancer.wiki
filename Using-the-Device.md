@@ -3,10 +3,10 @@
 How to read the screen and operate the DrillBalancer with your fingers. For
 the phone side see [Android app](Android-App).
 
-> **Status:** this page describes what the firmware is written to do. It has
-> not run on the real board yet. The pictures are renders of the real UI
-> code on a PC (host preview, 32-bit colour), not photos. The real panel
-> runs RGB565, and its visible area is still to be checked.
+> **Status:** the firmware runs on the real board; most hardware bring-up
+> checks are still open. The pictures are renders of the real UI code on a
+> PC (host preview, 32-bit colour), not photos. The real panel runs RGB565,
+> and its visible area is still to be checked.
 
 ## The level screen at a glance
 
@@ -16,7 +16,9 @@ the phone side see [Android app](Android-App).
 |---|---|---|
 | Title | Top | The mode: `WALL`, `FLOOR / CEILING` or `ANGLE` |
 | Status ring | Around the edge, a 270° arc open at the bottom | Full at 0° deviation, empty at 3 x the near band. Coloured by status. |
-| Main number | Centre | Wall: the elevation. Floor / ceiling: the total tilt. Angle: the elevation, with the difference from the target below it (see below) |
+| Crosshair | Centre | The dot shows where you are off. Wall and angle: where the bit points (above the centre = too high, right = turned right since the zero). Floor / ceiling: a bubble. Steer the dot into the green ring. |
+| Number | Below the crosshair | How far off: the elevation error (wall, angle) with an up or down arrow, or the total tilt (floor / ceiling) |
+| Second line | Below the number | Wall: the yaw, or how to get it. Angle: the current angle |
 | Status bar | Bottom | Battery icon and percent, charge bolt, Bluetooth icon |
 
 ### Colours
@@ -70,21 +72,25 @@ Details:
 
 ![Wall mode, near, charging](https://raw.githubusercontent.com/Tropaion/Drill_Balancer/main/docs/images/device-wall-near-charging.png)
 
-- The main number is the **elevation**: how far the bit points above or
-  below horizontal. An up arrow means the bit points up, a down arrow means
-  it points down. No arrow when on target.
-- After a zero the elevation is relative to the zero.
-- Below the number, a **yaw bar** shows left/right turning relative to the
-  zero, with `L x.x°` or `R x.x°`. The bar spans 3 x the near band each
-  way; the near band is a third of the half width. Its marker is coloured
-  by the same tolerance rules.
+- The **dot** is where the bit points: above the centre when it points too
+  high, below when too low, right of the centre when it has turned right
+  since the zero, left when left. Steer it into the green ring. It is
+  coloured by the worse of the two axes.
+- The number is the **elevation**: how far the bit points above or below
+  horizontal. An up arrow means the bit points up, a down arrow means it
+  points down. No arrow when on target. After a zero the elevation is
+  relative to the zero.
+- Below it, the **yaw**: left/right turning relative to the zero, `L x.x°`
+  or `R x.x°`, coloured by the same tolerance rules. Before the first zero
+  the dot only moves up and down and the line says **"Tap to zero for
+  left/right"**. A stale yaw (see below) no longer colours the dot.
 - Yaw is only shown after you zero, and only while the bit is within 60° of
   horizontal. Yaw comes from the gyroscope alone (there is no compass), so
   it drifts.
 
 **Yaw drift warning.** When more time than the *yaw drift warning*
-setting (default 60 s) has passed since the zero, an amber hint
-**"Yaw drifts: tap to re-zero"** appears. Tap to zero again.
+setting (default 60 s) has passed since the zero, the yaw turns amber
+and adds **"re-zero"**. Tap to zero again.
 
 ![Wall mode with the yaw drift warning](https://raw.githubusercontent.com/Tropaion/Drill_Balancer/main/docs/images/device-wall-yaw-stale.png)
 
@@ -92,13 +98,13 @@ setting (default 60 s) has passed since the zero, an amber hint
 
 <img src="https://raw.githubusercontent.com/Tropaion/Drill_Balancer/main/docs/images/device-floor.png" width="240" alt="Floor mode on target"> <img src="https://raw.githubusercontent.com/Tropaion/Drill_Balancer/main/docs/images/device-floor-off.png" width="240" alt="Floor mode, bubble at the rim">
 
-- A bubble view with a crosshair. The bubble moves towards the higher side,
-  like a real bubble level, for floor and ceiling holes alike.
+- The same crosshair, but here the dot is a bubble: it moves towards the
+  higher side, like a real bubble level, for floor and ceiling holes alike.
 - The amber ring is the near band, at a third of the view radius. The green
   ring is the tolerance, scaled to match. The view's edge is 3 x the near
-  band.
-- When the tilt is larger than the view, the bubble stays pinned to the
-  rim.
+  band. This holds for every mode.
+- When the tilt is larger than the view, the dot stays pinned to the rim
+  (in every mode).
 - The number below is the total tilt from vertical.
 - The direction of the bubble on the real board is a bring-up check.
 
@@ -106,11 +112,13 @@ setting (default 60 s) has passed since the zero, an amber hint
 
 ![Angle mode, near the target](https://raw.githubusercontent.com/Tropaion/Drill_Balancer/main/docs/images/device-angle.png)
 
-- `TARGET xx.x°` at the top shows the target angle (default 45°, range -90°
+- The title shows the target angle, `ANGLE xx.x°` (default 45°, range -90°
   to +90°; positive is above horizontal).
-- The big number is the elevation.
-- Below it, the signed difference from the target, coloured by status. Only
-  the difference is coloured.
+- The dot and the number work as on the wall, against the target: the dot
+  is above the centre and the arrow points up when the bit points higher
+  than the target. After a zero, the dot also shows left/right.
+- Below, `now xx.x°` is the current elevation, after the yaw (`L x.x°` /
+  `R x.x°`) once you have zeroed.
 - Set the target on the device (*Target angle*) or in the app.
 
 ## Zero

@@ -38,7 +38,7 @@ Notes on single keys:
 - **`sleep_s`** is the idle time *from the last activity*, not from the moment the screen dimmed. What counts as activity and what blocks sleep (among others an open training-data recording session) is on [Power and sleep](Power-and-Sleep#what-blocks-deep-sleep).
 - **`off_min`** arms a timer when the device enters deep sleep. When it fires, the device wakes only to power off. With 0 there is no timer and the device stays in deep sleep until it is moved.
 - **`ble` = false** shuts Bluetooth down. Saving it from the app ends the connection; you can switch Bluetooth on again only on the device itself (its settings screen, or a factory reset there). During a recording session that is a Bluetooth drop: the take goes on, and the device ends it and the session after 2 minutes without the app ([BLE protocol](BLE-Protocol#recorder)).
-- **`stale_s`**: yaw comes from the gyro alone and drifts. After this time the device shows "Yaw drifts: tap to re-zero" under the yaw bar in wall mode, and sets the `YAW_STALE` flag in the angle packet.
+- **`stale_s`**: yaw comes from the gyro alone and drifts. After this time the device shows the yaw in amber with "re-zero" (wall and angle mode), and sets the `YAW_STALE` flag in the angle packet.
 
 ## Cross-field rules
 
