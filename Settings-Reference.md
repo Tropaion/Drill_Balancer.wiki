@@ -27,6 +27,7 @@ The firmware is the source of truth: `firmware/components/settings/include/setti
 | `off_min` | Time in deep sleep before the device powers off; 0 = never | int, min | 60 | 0 .. 1440 | Power off after sleep | Power off after sleep |
 | `ble` | Bluetooth on or off | bool | `true` | | Bluetooth (switch) | Bluetooth |
 | `stale_s` | Time after a zero when the yaw (left/right) reading is flagged as drifting | int, s | 60 | 10 .. 600 | (none) | Yaw drift warning after |
+| `dot_inv` | Mirror the crosshair dot (and the up/down arrow) in x and y | bool | `false` | | Invert dot (switch) | Invert dot |
 
 All ranges are inclusive.
 
@@ -38,6 +39,7 @@ Notes on single keys:
 - **`sleep_s`** is the idle time *from the last activity*, not from the moment the screen dimmed. What counts as activity and what blocks sleep (among others an open training-data recording session) is on [Power and sleep](Power-and-Sleep#what-blocks-deep-sleep).
 - **`off_min`** arms a timer when the device enters deep sleep. When it fires, the device wakes only to power off. With 0 there is no timer and the device stays in deep sleep until it is moved.
 - **`ble` = false** shuts Bluetooth down. Saving it from the app ends the connection; you can switch Bluetooth on again only on the device itself (its settings screen, or a factory reset there). During a recording session that is a Bluetooth drop: the take goes on, and the device ends it and the session after 2 minutes without the app ([BLE protocol](BLE-Protocol#recorder)).
+- **`dot_inv`** only changes how the device draws its crosshair: on wall and angle the dot then shows which way to move the drill instead of where the bit points, and the bubble on floor / ceiling moves to the lower side. Firmware before it ignores the key; an app reading such firmware treats it as `false`.
 - **`stale_s`**: yaw comes from the gyro alone and drifts. After this time the device shows the yaw in amber with "re-zero" (wall and angle mode), and sets the `YAW_STALE` flag in the angle packet.
 
 ## Cross-field rules
@@ -72,7 +74,7 @@ The calibration values themselves (drill axis vector, accelerometer bias and sca
 With factory defaults, a config read returns this compact JSON (no whitespace):
 
 ```json
-{"tol":0.5,"near":2,"target":45,"mode":"wall","bright":100,"dim_bright":20,"dim_s":30,"sleep_s":120,"off_min":60,"ble":true,"stale_s":60,"cal":{"mount":false,"accel":false},"ver":1}
+{"tol":0.5,"near":2,"target":45,"mode":"wall","bright":100,"dim_bright":20,"dim_s":30,"sleep_s":120,"off_min":60,"ble":true,"stale_s":60,"dot_inv":false,"cal":{"mount":false,"accel":false},"ver":1}
 ```
 
 Floats are written as the shortest of `%.6g` and `%.9g` that reads back as the same float, so `0.5` stays `0.5` and still round-trips exactly. The app writes floats as the shortest decimal (up to 9 significant digits, no exponent) that reads back as the same float (`formatFloat()` in `DeviceSettings.kt`).

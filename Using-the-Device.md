@@ -16,7 +16,7 @@ the phone side see [Android app](Android-App).
 |---|---|---|
 | Title | Top | The mode: `WALL`, `FLOOR / CEILING` or `ANGLE` |
 | Status ring | Around the edge, a 270° arc open at the bottom | Full at 0° deviation, empty at 3 x the near band. Coloured by status. |
-| Crosshair | Centre | The dot shows where you are off. Wall and angle: where the bit points (above the centre = too high, right = turned right since the zero). Floor / ceiling: a bubble. Steer the dot into the green ring. |
+| Crosshair | Centre | The dot shows where you are off (mirrored with the *Invert dot* setting). Wall and angle: where the bit points (above the centre = too high, right = turned right since the zero). Floor / ceiling: a bubble. Steer the dot into the green ring. |
 | Number | Below the crosshair | How far off: the elevation error (wall, angle) with an up or down arrow, or the total tilt (floor / ceiling) |
 | Second line | Below the number | Wall: the yaw, or how to get it. Angle: the current angle |
 | Status bar | Bottom | Battery icon and percent, charge bolt, Bluetooth icon |
