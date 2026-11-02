@@ -129,7 +129,9 @@ Next steps on a new device:
 
 ## 7. Install the Android app
 
-There is no release APK yet. Build it from source.
+The easy way: install `drillbalancer-<version>.apk` from the
+[latest release](https://github.com/Tropaion/Drill_Balancer/releases/latest).
+The app then tells you when a newer one is out. Or build it from source.
 
 Requirements (from `app/README.md`):
 
@@ -160,9 +162,9 @@ cd app
 ./gradlew assembleDebug    # app/build/outputs/apk/debug/DrillBalancer-debug.apk
 ```
 
-`./gradlew assembleRelease` builds an **unsigned** release APK. There is no
-signing config yet, so you would have to sign it yourself before a phone
-accepts it.
+`./gradlew assembleRelease` builds an **unsigned** release APK; a phone only
+accepts it once it is signed. A debug build and a release install have
+different signatures, so changing between them means an uninstall.
 
 Then follow [Android app](Android-App) for the first connection and
 pairing.

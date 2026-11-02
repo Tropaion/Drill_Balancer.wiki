@@ -39,7 +39,7 @@ A new calibration of either kind also clears the zero (see
 ### On the device
 
 1. Take the device off the drill and put it on a flat, steady surface.
-2. Hold the level screen for 1 s to open the settings, then tap
+2. Press the BOOT button to open the settings, then tap
    **Calibrate sensor**. The calibration starts at once.
 3. Turn the device so each side faces up in turn: **Screen up, Screen down,
    Top edge up, Bottom edge up, Left edge up, Right edge up**.

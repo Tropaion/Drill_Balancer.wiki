@@ -47,18 +47,23 @@ app). See [Settings reference](Settings-Reference).
 
 | Gesture | On the level screen | Elsewhere |
 |---|---|---|
-| Tap | Zero the reading (a green **ZERO** toast shows for 0.7 s) | Buttons |
+| Hold 1 s without moving | Zero the reading (a green **ZERO** toast shows for 0.7 s, while you still hold) | |
 | Swipe left | Next mode: wall -> floor/ceiling -> angle -> wall | |
 | Swipe right | Previous mode | Settings: back to the level screen |
-| Hold 1 s without moving | Open the settings | |
+| Tap | Nothing | Buttons |
+| BOOT button | Open the settings | Settings: back to the level screen |
 
 Details:
 
-- A tap only counts if your finger moves no more than 24 px. A swipe is
-  never also a tap.
-- The hold is a deliberate 1 s, not LVGL's usual 400 ms long press, because
-  you touch the screen while handling the drill.
-- Tap-to-zero is ignored while the sensor is not working (**NO SENSOR**).
+- The hold only counts if your finger stays within 24 px the whole time. A
+  swipe never zeroes.
+- The hold is a deliberate 1 s, and a plain tap does nothing, because you
+  touch the screen while handling the drill.
+- The hold does nothing while the sensor is not working (**NO SENSOR**) or
+  during a take.
+- BOOT does nothing on the calibration guides, on the pairing and update
+  overlays, on the factory reset question and during a take. It does not
+  wake the device from deep sleep.
 - **A touch on a dimmed screen only wakes it.** The touch is dropped before
   any button sees it, on every screen. Touch again to act.
 - A mode change is stored in the settings, so the device starts in the last
@@ -82,7 +87,7 @@ Details:
   relative to the zero.
 - Below it, the **yaw**: left/right turning relative to the zero, `L x.x°`
   or `R x.x°`, coloured by the same tolerance rules. Before the first zero
-  the dot only moves up and down and the line says **"Tap to zero for
+  the dot only moves up and down and the line says **"Hold to zero for
   left/right"**. A stale yaw (see below) no longer colours the dot.
 - Yaw is only shown after you zero, and only while the bit is within 60° of
   horizontal. Yaw comes from the gyroscope alone (there is no compass), so
@@ -90,7 +95,7 @@ Details:
 
 **Yaw drift warning.** When more time than the *yaw drift warning*
 setting (default 60 s) has passed since the zero, the yaw turns amber
-and adds **"re-zero"**. Tap to zero again.
+and adds **"re-zero"**. Hold the screen to zero again.
 
 ![Wall mode with the yaw drift warning](https://raw.githubusercontent.com/Tropaion/Drill_Balancer/main/docs/images/device-wall-yaw-stale.png)
 
@@ -123,7 +128,7 @@ and adds **"re-zero"**. Tap to zero again.
 
 ## Zero
 
-Tap the level screen to zero. From then on, elevation, bubble and yaw read
+Hold the level screen for 1 s to zero. From then on, elevation, bubble and yaw read
 relative to that moment. Use it to match an existing hole or a reference
 surface, and to start the yaw reading.
 
@@ -146,7 +151,7 @@ without a zero.
 | **LOW NN%** banner | Battery below 10 %, not charging, no USB. Touches pass through it. Hidden during pairing and OTA. | [render](https://raw.githubusercontent.com/Tropaion/Drill_Balancer/main/docs/images/device-low-battery.png) |
 | Pairing passkey | A phone or PC is pairing: 6 digits and "Enter this code on your phone" | [render](https://raw.githubusercontent.com/Tropaion/Drill_Balancer/main/docs/images/device-passkey.png) |
 | OTA progress | A firmware update is running: "Updating", percent, "Do not switch off" | [render](https://raw.githubusercontent.com/Tropaion/Drill_Balancer/main/docs/images/device-ota.png) |
-| ZERO toast | After a tap-to-zero | [render](https://raw.githubusercontent.com/Tropaion/Drill_Balancer/main/docs/images/device-zero.png) |
+| ZERO toast | After the hold to zero | [render](https://raw.githubusercontent.com/Tropaion/Drill_Balancer/main/docs/images/device-zero.png) |
 | **REC** pill | A training-data recording session is open: red pill where the mode title is, "REC ready" between takes, "REC mm:ss" during a take. Below the LOW banner when both show. | |
 
 To protect the AMOLED from burn-in, the level content shifts by up to 4 px
@@ -174,8 +179,8 @@ The app can record the raw sensor and both microphones for the
 
 ## Settings screen
 
-Hold the level screen for 1 s. Leave with a swipe right or the *Back*
-button at the end of the list.
+Press the BOOT button. Leave with BOOT, a swipe right or the *Back* button
+at the end of the list.
 
 <img src="https://raw.githubusercontent.com/Tropaion/Drill_Balancer/main/docs/images/device-settings-top.png" width="240" alt="Settings, top"> <img src="https://raw.githubusercontent.com/Tropaion/Drill_Balancer/main/docs/images/device-settings-lower.png" width="240" alt="Settings, lower part">
 

@@ -116,9 +116,9 @@ Mouse or touch input on the copy follows the firmware's rules:
 
 | Gesture | Action |
 |---|---|
-| Tap | zero |
+| Hold 1 s | zero |
 | Swipe left / right | next / previous mode |
-| Hold 1 s | settings |
+| Tap | nothing |
 
 As on the device, a press that wakes a dimmed screen does nothing else, and the passkey and OTA overlays swallow touches. During a take the REC pill takes touches only while it reads "REC mm:ss" (held 2 s it stops the take, and that press opens no settings); every touch during a take becomes an EVENT TOUCH in the stream. As "REC ready" it is a label, and a tap goes to what lies under it. The press rules are in `dbsim/web/touch.js`. On the settings screen the list scrolls, and the action buttons work (*Calibrate mount*, *Calibrate sensor*, *Clear zero*, *Factory reset*, *Back*). The steppers only show the current values; change settings from the app.
 
@@ -129,7 +129,7 @@ As on the device, a press that wakes a dimmed screen does nothing else, and the 
 | Orientation | Sliders and number boxes for elevation (-90..90°), yaw and roll about the bit. Presets: wall 0°, floor (bit down), ceiling (bit up), 45°. |
 | Drill | *Drill running* vibration toggle with intensity, and a *detected* / *quiet* pill showing what the firmware's vibration detector reads; noise level. From about 0.06 g the detector reads the drill as running (about 1.5 s after the toggle), and it counts as activity for up to 3 min after the last touch or movement, as on the board. Its gyro noise is no turn (the firmware's turn detector low-passes the gyro), while moving the drill counts, also with the drill running or right after switching it off. |
 | Calibration helpers | The six table poses (they light up as the sensor calibration captures them); *roll in hole* for the mount calibration; mount offset; accelerometer bias and scale errors; the corrections the firmware found |
-| Power | Battery % and the USB, charging and charge-done toggles; PWR key (short press = sleep, hold = off; ignored for 2 s after a boot); *motion nudge* (wakes the device from deep sleep) |
+| Power | Battery % and the USB, charging and charge-done toggles; the BOOT button (settings); PWR key (short press = sleep, hold = off; ignored for 2 s after a boot); *motion nudge* (wakes the device from deep sleep) |
 | Recorder | The session and take state, the stream (address, client, kB/s), the ring and its drops, the IMU and audio counters, the running scenario and the take's ground truth. Controls: the session as the app drives it over BLE (open, start a take with a profile and the microphones, stop, mark, close; the endpoint and token for runs without Bluetooth), a drilling scenario (drill or hammer, holes, breakthrough / retract / mixed, stuck, kickback, seed), stall the stream for N seconds, drop the client, the microphones' sensitivity |
 | Faults | IMU lost; BUSY on the next N commands; drop N OTA indications; slow flash (a delay per OTA write; writes past 24 buffers are lost); settings store fails; OTA flash writes fail; disconnect now |
 | Status | Device and power state, firmware version, the current reading, the phone's address, security (paired/bonded), MTU, subscriptions, calibration state |

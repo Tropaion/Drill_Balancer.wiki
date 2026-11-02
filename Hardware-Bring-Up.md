@@ -79,6 +79,11 @@ Flash and check the log for these lines:
 
 Also compare the screen with the preview renders on [Using the device](Using-the-Device). The renders are 32-bit colour; the panel runs RGB565.
 
+## Buttons
+
+- BOOT (GPIO0) opens and leaves the settings, also on a quick press, with no side effect on the display or the I2C bus. Held at reset it still selects download mode.
+- A 1 s hold on the screen zeroes; a tap does nothing.
+
 ## BLE and OTA
 
 | Step | Check | Code |

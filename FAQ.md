@@ -43,8 +43,8 @@ running drill, and whether the filter needs tuning, is a bring-up item.
 **Why does left/right (yaw) drift?**
 The IMU has an accelerometer and a gyroscope but no compass. Yaw comes from
 the gyroscope only, relative to your zero, so it drifts over time. After 60
-s (setting *Yaw drift warning after*, 10..600 s) the device shows "Yaw
-drifts: tap to re-zero". See [Using the device](Using-the-Device#wall-horizontal-holes).
+s (setting *Yaw drift warning after*, 10..600 s) the device shows "re-zero"
+next to the yaw. See [Using the device](Using-the-Device#wall-horizontal-holes).
 
 **Why is there no yaw?**
 Yaw only shows after a zero, and only while the bit is within 60° of

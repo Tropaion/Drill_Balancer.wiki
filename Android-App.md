@@ -24,8 +24,10 @@ Material 3, Nordic Android-BLE-Library, WorkManager). Package
 ## Requirements
 
 - Android 8.0 (API 26) or newer, with Bluetooth LE.
-- There is no release APK yet. Build and install it from source; see
-  [Getting started](Getting-Started#7-install-the-android-app).
+- Install it from the [latest release](https://github.com/Tropaion/Drill_Balancer/releases/latest)
+  or build it from source; see [Getting started](Getting-Started#7-install-the-android-app).
+- The app tells you when GitHub has something newer: see
+  [Updates from GitHub](#updates-from-github).
 - The app has a dark theme only, with the same colours as the device
   (green, amber, red, blue, grey).
 
@@ -394,3 +396,18 @@ without a board, use the [Simulator](Simulator).
 - [Firmware update (OTA)](Firmware-Update-OTA)
 - [Training data](Training-Data)
 - [FAQ](FAQ)
+
+## Updates from GitHub
+
+The app checks for a new release when it opens or comes back, and when a
+device connects. It needs no login, and the answer is kept for 10 minutes.
+Offline, nothing shows.
+
+- **Firmware:** after connecting, *Live* and *Device* show "Firmware x.y.z
+  available" when the release is newer than the board. *Download* opens the
+  Firmware screen with the image loaded; start the update there.
+- **App:** *Connect* and *Device* show "App x.y.z available". *Download* opens
+  Android's installer, which asks first. The first time, Android sends you to
+  *Install unknown apps* for this app. Debug builds never show this notice.
+- *Dismiss* hides that version until a newer one is out. Nothing starts
+  without a tap, and nothing interrupts a recording session.

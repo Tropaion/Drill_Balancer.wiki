@@ -29,6 +29,10 @@ Rollback is enabled in the bootloader (`CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y`
 
 ## Updating from the app
 
+When GitHub has newer firmware, the app says so after connecting, and
+*Download* opens this screen with the image loaded: see
+[Android app](Android-App#updates-from-github).
+
 <p>
 <img src="https://raw.githubusercontent.com/Tropaion/Drill_Balancer/main/app/src/test/screenshots/dev.drillbalancer.ui.firmware.FirmwareScreenshotTest.picked.png" width="180" alt="Firmware file picked">
 <img src="https://raw.githubusercontent.com/Tropaion/Drill_Balancer/main/app/src/test/screenshots/dev.drillbalancer.ui.firmware.FirmwareScreenshotTest.sending.png" width="180" alt="Sending the image">

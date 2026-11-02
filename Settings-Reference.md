@@ -4,7 +4,7 @@ Every user setting of the DrillBalancer, with its JSON key, meaning, unit, defau
 
 | Where | How | Page |
 |---|---|---|
-| Device screen | Hold the level screen for 1 s to open *Settings* | [Using the device](Using-the-Device) |
+| Device screen | Press the BOOT button to open *Settings* | [Using the device](Using-the-Device) |
 | Android app | *Settings* tab | [Android app](Android-App) |
 | Any BLE client | Read/write the `config` characteristic as JSON | [BLE protocol](BLE-Protocol) |
 

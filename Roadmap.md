@@ -11,7 +11,7 @@ Where the project stands, what comes next, and ideas for later.
 - The app's level part has been tested end to end on a real phone against the simulator: scan, pairing, live values, settings and their conflicts, both calibrations, OTA (about 100 KiB/s at MTU 517; the board will use 247) and the fault cases. The bugs it found are fixed.
 - The [training-data recorder](Training-Data) is written in the firmware, the simulator, the app and the dataset tools. It ran end to end against the simulator: record (the app's engine in a JVM test), then auto-label, review and upload to a private data repo in the Android emulator. The run on a real phone (BLE to the simulator, the soft-AP join over a PC hotspot) is next.
 - CI on GitHub Actions runs on every push: firmware host tests and UI preview, the firmware build, the simulator tests, the simulator's OTA of the built image, the dataset tools, the BLE client, the CI scripts' own tests and the app (tests, lint, screenshots).
-- There is no release APK and no released firmware binary yet.
+- A version tag publishes the firmware image and a signed APK as a GitHub release, and the app offers both updates.
 
 <p>
 <img src="https://raw.githubusercontent.com/Tropaion/Drill_Balancer/main/docs/images/device-overview.png" width="720" alt="Device UI preview renders">
@@ -97,10 +97,6 @@ modes) and review them. Then:
 None of the model exists yet.
 
 ## Later
-
-**Planned**
-
-- A release APK. `./gradlew assembleRelease` builds an unsigned APK today; there is no signing config and no release channel yet.
 
 **Out of scope for version 1**
 
