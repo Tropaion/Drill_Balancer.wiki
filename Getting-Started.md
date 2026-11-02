@@ -106,7 +106,7 @@ out), with no I2C errors:
 ```text
 DrillBalancer v0.1.0
 battery absent ... VBUS on ...        (the PMU line, with USB and no battery)
-QMI8658 6DOF 448.4 Hz, +-4 g, +-512 dps, FIFO stream
+QMI8658 6DOF 448.4 Hz, +-4 g, +-2048 dps, profile LEVEL, FIFO stream
 boot done (cold start)
 ```
 

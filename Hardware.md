@@ -134,15 +134,20 @@ From the rail table in `pmu.cpp`, based on Waveshare's board schematic:
 | Setting | Value |
 |---|---|
 | Accelerometer range | ±4 g |
-| Gyroscope range | ±512 dps |
+| Gyroscope range | ±2048 dps (±512 dps in the recording profiles) |
 | Output data rate | 448.4 Hz (6-axis) |
 | On-chip low-pass filter | gyro about 24 Hz, accel about 12 Hz |
 | FIFO | stream mode, 128 samples; read in batches of 64 every 20 ms |
 | Wake-on-motion | 150 mg threshold on INT2 |
 
-The real sample rate is measured from the IMU's TIMESTAMP counter against
-the ESP32 timer, once at least 2 s of samples have been read, and updated
-while it runs. A measurement is only accepted within 10 % of 448.4 Hz.
+A hard shake reaches 2000 dps, so the level runs the gyro at ±2048 dps: a
+clipped sample turns the estimate by too little.
+
+On this board the IMU's TIMESTAMP registers read 0, so the sample rate cannot
+be measured from them. Samples arrive at about 444 Hz and about 14 % are lost
+while the FIFO is being read. The time each sample stands for comes from the
+ESP32 timer instead: the time since the last batch, shared among the batch's
+samples.
 
 ## Still to be checked on the real board
 
@@ -151,8 +156,8 @@ in [Hardware bring-up](Hardware-Bring-Up).
 
 - Battery polarity, charging current and termination, cell temperature.
 - Rail voltages (VCC3V3 and A3V3 at 3.3 V).
-- IMU byte order, FIFO burst reads, axis directions, gap filling, filter
-  tuning on a running drill.
+- IMU byte order, FIFO burst reads, axis directions, filter tuning on a
+  running drill.
 - Wake-on-motion polarity and threshold (does picking up the drill wake it,
   does a bump on the bench not?).
 - The vibration detector's threshold for keeping the screen on while

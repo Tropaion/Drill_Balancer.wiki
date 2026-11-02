@@ -236,7 +236,7 @@ A scenario is seeded: the same arguments give the same session. Its ground truth
 
 **What the stream carries:**
 
-- IMU records from the active profile's raw FIFO frames, one per timestamp run. The simulated QMI8658 loses the samples that arrive while a FIFO read is in progress (about 12 % at 448 Hz, 20 % at 897 Hz) and its TIMESTAMP counts them, so the driver's real gap code runs. A profile switch or an IMU re-init resets the chip (180 ms without samples, TIMESTAMP from 0, EPOCH), and EVENT PROFILE comes before the first IMU record of the profile.
+- IMU records from the active profile's raw FIFO frames, one per timestamp run. The simulated QMI8658 loses the samples that arrive while a FIFO read is in progress (about 12 % at 448 Hz, 20 % at 897 Hz) and its TIMESTAMP counts them, so the driver's gap code runs. The board differs here: its TIMESTAMP reads 0, so it fills nothing, and every IMU record comes out marked DISCONT without a usable chip time. A profile switch or an IMU re-init resets the chip (180 ms without samples, TIMESTAMP from 0, EPOCH), and EVENT PROFILE comes before the first IMU record of the profile.
 - AUDIO: 16 kHz stereo blocks of 256 frames: the motor's harmonics, the cutting noise and the impact bursts of the scenario. MIC2 hears it 3 frames later and 1.5 dB quieter. The take's `gain_db` is applied as the ES7210's gain.
 - LEVEL at 10 Hz, STATS at 1 Hz, and the EVENTs: TOUCH, MARK, BLE_LOST/BACK, IMU_LOST/BACK, VIB_START/STOP, PROFILE.
 - END with the reason: STOP or CLOSE, `max_s`, the 120 s BLE grace, the battery below 8 %, the IMU lost for 5 s, sleep / power-off / reboot. A lost client gets no END; the session waits for it again.
