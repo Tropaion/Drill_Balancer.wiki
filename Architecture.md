@@ -84,16 +84,16 @@ flowchart TB
 | Task | Priority / core | Stack | Job |
 |---|---|---|---|
 | `sensor` (`main/sensor_task.c`) | 10, core 1 | 4096 | Every 20 ms (50 Hz): drain the IMU FIFO (batches of 64), apply the accelerometer calibration, run fusion on every sample, compute the level reading, publish it; feed the calibration collectors; hand the raw frames to the recorder's tap; switch the IMU profile the recorder asks for |
-| `rec_mic` (`components/recorder/src/rec_audio.c`) | 9, core 1 | 3072 | During a take with microphones: read the I2S DMA blocks (256 frames, 16 ms) into AUDIO records |
+| `rec_mic` (`components/recorder/src/rec_audio.c`) | 9, core 1 | 4096 | Created at boot; works only during a take with microphones: read the I2S DMA blocks (256 frames, 16 ms) into AUDIO records |
 | LVGL | 6 | | The UI. A UI timer runs every 66 ms (about 15 Hz) and reads `app_state` snapshots |
 | `control` (`main/control.c`) | 5 | 6144 | Execute app commands (from UI and BLE), waiting up to 200 ms for one; poll AXP2101 events every 200 ms and status every 500 ms; run the power state machine every loop |
-| `rec` (`components/recorder/src/recorder.c`) | 5 | 4096 | The recorder's state machine: rec_ctrl commands, Wi-Fi, TCP, BLE and IMU events, a 100 ms tick (timeouts, LEVEL records at 10 Hz, STATS at 1 Hz); short steps only, so a command is answered within milliseconds |
+| `rec` (`components/recorder/src/recorder.c`) | 5 | 6144 | The recorder's state machine: rec_ctrl commands, Wi-Fi, TCP, BLE and IMU events, a 100 ms tick (timeouts, LEVEL records at 10 Hz, STATS at 1 Hz); short steps only, so a command is answered within milliseconds |
 | `rec_tx` (`components/recorder/src/rec_wifi.c`) | 4, core 0 | 4096 | Brings the soft-AP up and down (asked for by `rec`, which never waits for it); the stream server on 192.168.4.1:47100: HELLO check, HELLO_OK once `rec` holds the client, then sends the ring to that one client (Nagle on, END pushed) |
 | NimBLE host | core 0 | 6144 | GATT, pairing, config writes (cJSON, NVS), OTA flash writes |
 | Wi-Fi, lwIP, event loop | IDF | | Only while a recording session is open |
 | esp_timer | | | Angle notifications every 100 ms, status changes and a 1 s heartbeat, rec_state notifications, the OTA timeout, the reboot after OTA, the recorder tick |
 
-The stack sizes are `TODO(hw)`: their high-water marks are to be measured (bring-up step 26).
+The recorder's stacks are measured on the board (bring-up step 26): `rec` about 4.5 KB (at a take's start, the SESSION settings JSON), `rec_tx` about 2.9 KB (in `esp_wifi_init()`), `rec_mic` about 2.5 KB. With 4096 bytes `rec` ran past its stack into `rec_mic`'s TCB and the board reset at the first take. The sensor, control and NimBLE stacks are still to be measured.
 
 ### Rules between tasks
 

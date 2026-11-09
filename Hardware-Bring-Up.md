@@ -91,7 +91,7 @@ Also compare the screen with the preview renders on [Using the device](Using-the
 | 23. Pairing and link policy | Pair with `db_client.py pair`: the passkey shows on the screen. Run `stream`, `get-config`, `set-config`. A factory reset (`cmd factory-reset --yes`) drops the link and the PC must pair again. A scanner app that connects and does nothing is dropped after 60 s, and the device still goes to sleep. Repeated pairing: forget the device on the phone and pair again; a cancelled or wrong passkey must only cost another pairing (NimBLE deletes the old bond before the new pairing has succeeded). | `components/ble/src/ble_service.c` |
 | 24. OTA throughput | A full OTA without NACKs or resends while flash sectors are erased (do the NimBLE ACL/msys buffers absorb 32 chunks in flight?). Note the KB/s. | `ble_service.c` |
 | 25. Rollback | OTA a good image: it confirms itself (`image confirmed`) and survives a reboot. Then OTA an image whose self-test fails on purpose: it rolls back after about 5 s (IMU and PMU checks are retried that long). | `main/app_main.c` |
-| 26. Stack high-water marks | `uxTaskGetStackHighWaterMark()` for the NimBLE host task (6144 B) after a config write and a full OTA; the sensor task (4096 B) after a sensor calibration and an IMU re-init; the control task (6144 B) after a calibration finish and a factory reset; the recorder's `rec` (4096 B) after a session with a take and a close, `rec_tx` (4096 B) after a long take and `rec_mic` (3072 B) after a take with both microphones. | `ble_service.c`, `main/sensor_task.c`, `main/control.c`, `components/recorder/src/recorder.c` |
+| 26. Stack high-water marks | `uxTaskGetStackHighWaterMark()` for the NimBLE host task (6144 B) after a config write and a full OTA; the sensor task (4096 B) after a sensor calibration and an IMU re-init; the control task (6144 B) after a calibration finish and a factory reset; the recorder's `rec` (6144 B), `rec_tx` (4096 B) and `rec_mic` (4096 B): done on the board after a session with takes and a close (about 4.5, 2.9 and 2.5 KB); still open: `rec_tx` after a long take with retransmits. | `ble_service.c`, `main/sensor_task.c`, `main/control.c`, `components/recorder/src/recorder.c` |
 
 See [BLE protocol](BLE-Protocol) and [Firmware update (OTA)](Firmware-Update-OTA).
 
@@ -108,7 +108,7 @@ Open a session with `db_client.py rec open`, record with `rec start` / `rec stop
 | 31. LPF stand-in | Drill held still, same pose, motor running: a LEVEL take and a RAW448 take give LEVEL records within about 0.2° of each other; a quick 20° tilt lags alike; the vibration detector (step 14) decides the same. | `components/level/include/lpf.h` |
 | 32. Soft-AP and the phone | The app joins `DB-XXXX-YYYY` after one approval dialog and the phone keeps its mobile data; the log shows `stream client connected`; a second phone cannot join; walking out of range during a take ends it (CLIENT_LOST) and the session waits for the phone; CLOSE ends with `soft-AP down`. A phone switched to flight mode in READY is lost within about 11 s (`stream client lost`, TCP keepalive) and another phone can join within 30 s (the AP's station inactivity timeout); a phone left idle in READY for 5 min stays connected. | `components/recorder/src/rec_wifi.c` |
 | 33. Throughput and coexistence | A 5 min RAW448 take with both microphones at 1, 5 and 10 m: kB/s, STATS ring high-water, no dropped records; the BLE angle notifications stay at 10 Hz (no seq gaps). Try another channel if either is poor (channel 6 now). ESP-IDF rates a soft-AP with a station next to a BLE connection C1, "supported but the performance is unstable" (`api-guides/coexist.rst`), so a poor result is possible. It also advises the Wi-Fi task and the BT controller and host on different cores; all three are on core 0 now. Repeat with `CONFIG_ESP_WIFI_TASK_PINNED_TO_CORE_1=y` (the Wi-Fi task, prio 23, then preempts the sensor task: watch the IMU loss and the angle stream) and with `CONFIG_BT_CTRL_PINNED_TO_CORE_1=y` plus `CONFIG_BT_NIMBLE_PINNED_TO_CORE_1=y`, and keep the best. | `rec_wifi.c`; `sdkconfig.d/recorder.defaults` |
-| 34. Internal heap | The log lines `AP up: internal heap ... free, largest block ...` (the AP up) and `rec_mic: internal heap ... free, largest block ...` (a take's microphones on, 8 KB of I2S DMA more). At least 20 KB must stay free; otherwise lower the static Wi-Fi TX buffers or the recorder's stacks. | `components/recorder/src/recorder.c`; `rec_audio.c` |
+| 34. Internal heap | The log lines `AP up: internal heap ... free, largest block ...` (the AP up) and `rec_mic: internal heap ... free, largest block ...` (a take's microphones on, 8 KB of I2S DMA more). At least 20 KB must stay free; otherwise lower the static Wi-Fi TX buffers or move `rec`'s stack to PSRAM. Done on the board: about 118 KB free before the AP, 76 KB with it up, 62 KB during a take. LVGL's draw code runs from PSRAM (`sdkconfig.d/memory.defaults`; in IRAM it left only 35 KB and Wi-Fi could not start): check that the level dot still moves smoothly. | `components/recorder/src/recorder.c`; `rec_audio.c` |
 | 35. Current and heat while recording | Battery-side current with the AP up and a take running (BLE connected, both microphones); the case temperature after a 20 min take. See the [record table](#measurements-to-record). | |
 | 36. Session end and shutdown | With `rec pull` running, end a RAW448 take with both microphones by CLOSE, by the BLE grace (the phone's Bluetooth out of range for 2 min) and by a short PWR key press: each pull ends with END, and the log shows `soft-AP down in N ms` without `did not close`. Note the `soft-AP ...` start and `down` times and `shut down in N ms`; keep `REC_WIFI_SETUP_MS` above the slowest seen. A rec_ctrl write is answered within a few ms while the AP comes up or goes down. | `components/recorder/src/rec_wifi.c`; `rec_glue.h` `REC_WIFI_SETUP_MS`; `recorder.c` |
 
@@ -181,13 +181,9 @@ grep -rn "TODO(hw)" firmware/components firmware/main
 | recorder | `components/recorder/include/rec_stream.h` | MIC1 is the left I2S channel | 27 |
 | recorder | `components/recorder/src/rec_audio.c` | microphone mask and gain defaults | 27 |
 | recorder | `rec_audio.c` | the ES7210's delay (tap test) | 29 |
-| recorder | `rec_audio.c` | `rec_mic` stack | 26 |
-| recorder | `rec_audio.c` | free internal heap with the microphones on | 34 |
 | recorder | `components/recorder/src/rec_wifi.c` | channel 6, throughput and coexistence | 33 |
-| recorder | `rec_wifi.c` | `rec_tx` stack | 26 |
+| recorder | `rec_wifi.c` | `rec_tx` stack after a long take with retransmits | 26 |
 | recorder | `rec_wifi.c` | station inactivity timeout and TCP keepalive | 32 |
-| recorder | `components/recorder/src/recorder.c` | `rec` task stack | 26 |
-| recorder | `recorder.c` | free internal heap with the AP up | 34 |
 | recorder | `components/recorder/src/rec_glue.h` | the soft-AP's start and teardown time (`REC_WIFI_SETUP_MS`, the shutdown bound) | 36 |
 | main | `main/control.c` | control task stack | 26 |
 | main | `main/control.c` | `BATTERY_SETTLE_MS` | 5 |
@@ -221,12 +217,12 @@ None of these have been measured yet. Copy the table into an issue or this wiki 
 | Long hole | 60 s hole, drill held still | screen stays bright | to be checked |
 | Sleep after put-away | in a running vehicle; on a drive with turns | steady: within 3 min + `sleep_s`; with turns: note whether and when it sleeps; note how often WoM wakes it | to be checked |
 | OTA throughput | full image, MTU 247, 2M PHY if negotiated | | to be measured |
-| Stack high-water marks | NimBLE host, sensor, control, rec, rec_tx, rec_mic | above zero with margin | to be measured |
+| Stack high-water marks | NimBLE host, sensor, control, rec, rec_tx, rec_mic | above zero with margin | recorder: rec 4.5 KB of 6 KB, rec_tx 2.9 of 4 KB, rec_mic 2.5 of 4 KB; NimBLE, sensor, control to be measured |
 | Microphone level | running drill, wood and masonry, 0-18 dB gain | no clipping, headroom | to be measured |
 | Audio rate | 5 min take | within 0.1 % of 16 000 Hz, no DMA overflows | to be measured |
 | IMU-audio offset | tap test | a fixed value for the dataset | to be measured |
 | Recording throughput | RAW448, both microphones, 1 / 5 / 10 m | about 71 KB/s, no dropped records | to be measured |
-| Internal heap | AP up; take with microphones | at least 20 KB free | to be measured |
+| Internal heap | AP up; take with microphones | at least 20 KB free | 76 KB (AP up), 62 KB (take) |
 | Current, recording | AP, BLE, both microphones | | to be measured |
 | Angle accuracy | against a spirit level at 0° and 90°, after mount calibration | error ≤ 0.2° | to be measured |
 | Steadiness | drill held still, motor at full speed | reading within ±0.3° | to be measured |
