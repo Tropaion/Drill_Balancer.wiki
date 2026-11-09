@@ -10,7 +10,7 @@ Sources of truth:
 
 The Android app's `protocol` package is a copy of this contract; `FirmwareConformanceTest` checks it against the C headers on every test run, and `RecStreamConformanceTest` checks the app's stream decoder against `rec_stream.h`.
 
-> Status: the codec is host-tested (`test_ble_codec`, 43 cases), and the whole protocol runs in the [simulator](Simulator) over BlueZ. Nothing has run over the real board's radio yet. MTU, PHY, connection parameters and throughput on real phones are still to be measured (see [Hardware bring-up](Hardware-Bring-Up)).
+> Status: the codec is host-tested (`test_ble_codec`, 43 cases), and the whole protocol runs in the [simulator](Simulator) over BlueZ. The link values measured on the board are under [Connection parameters](#connection-parameters-mtu-and-phy); throughput (OTA) on the board is still to be measured (see [Hardware bring-up](Hardware-Bring-Up)).
 
 ## Overview
 
@@ -368,7 +368,9 @@ The device asks; the central (phone) decides.
 | Connection interval | 30-60 ms normally; 7.5-15 ms during an OTA transfer |
 | Latency, supervision timeout | 0, 5 s |
 
-The app additionally requests 2M PHY and `CONNECTION_PRIORITY_BALANCED` on connect, and `CONNECTION_PRIORITY_HIGH` during OTA. What phones actually negotiate is still to be measured.
+The app additionally requests 2M PHY and `CONNECTION_PRIORITY_BALANCED` on connect, and `CONNECTION_PRIORITY_HIGH` during OTA.
+
+Measured on the board with a Galaxy Z Fold7 (outside OTA): MTU 247, the 2M PHY, a data length of 251, a 30 ms connection interval, latency 5 (set by the phone) and a 5 s supervision timeout. The interval during OTA is still to be measured.
 
 ## Writing a client: checklist
 

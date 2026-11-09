@@ -10,7 +10,7 @@ Every user setting of the DrillBalancer, with its JSON key, meaning, unit, defau
 
 The firmware is the source of truth: `firmware/components/settings/include/settings.h` (keys, limits) and `firmware/components/settings/src/settings.c` (defaults, validation, JSON). The app's `FirmwareConformanceTest` parses these files and fails if the app's copy of the limits or defaults drifts.
 
-> Status: the settings code is host-tested (`test_settings`, 21 cases) and exercised by the [simulator](Simulator). It has not run on the real board yet.
+> Status: the settings code is host-tested (`test_settings`, 21 cases) and exercised by the [simulator](Simulator). On the board the app writes settings over BLE (checked with Invert dot).
 
 ## Settings table
 

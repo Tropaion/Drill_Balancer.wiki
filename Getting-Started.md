@@ -3,10 +3,9 @@
 This page takes you from a fresh clone to a flashed board and the Android
 app on your phone.
 
-> **Status:** nothing has run on real hardware yet. The build steps below
-> are checked against the repository. What the board does on first boot is
-> what the code expects, not something anyone has seen yet. Work through
-> [Hardware bring-up](Hardware-Bring-Up) on the first real board.
+> **Status:** the firmware runs on the board, built and flashed with the
+> steps below. [Hardware bring-up](Hardware-Bring-Up) lists what is still to
+> be checked on it.
 >
 > No board yet? You can try the firmware logic and the app with the
 > [Simulator](Simulator).

@@ -3,9 +3,10 @@
 DrillBalancer uses a ready-made board and a LiPo cell. The firmware targets
 exactly this board through Waveshare's board support package (BSP `waveshare/esp32_s3_touch_amoled_1_75` 3.0.1).
 
-> **Status:** the board has not arrived yet. All facts below come from the
-> firmware sources and the BSP. Nothing here has been checked on a real
-> board. See [Hardware bring-up](Hardware-Bring-Up).
+> **Status:** the firmware runs on this board. Facts measured on it say so
+> (the IMU's sample rate and timestamp); the rest come from the
+> firmware sources and the BSP and are still to be checked. See
+> [Hardware bring-up](Hardware-Bring-Up).
 
 ## Parts list
 
@@ -156,8 +157,7 @@ in [Hardware bring-up](Hardware-Bring-Up).
 
 - Battery polarity, charging current and termination, cell temperature.
 - Rail voltages (VCC3V3 and A3V3 at 3.3 V).
-- IMU byte order, FIFO burst reads, axis directions, filter tuning on a
-  running drill.
+- IMU byte order, FIFO burst reads, filter tuning on a running drill.
 - Wake-on-motion polarity and threshold (does picking up the drill wake it,
   does a bump on the bench not?).
 - The vibration detector's threshold for keeping the screen on while

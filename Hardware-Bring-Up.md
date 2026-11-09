@@ -1,8 +1,8 @@
 # Hardware bring-up
 
-The board has **not arrived yet**, and nothing in this project has run on real hardware. The firmware is written and host-tested, and the app is tested in JVM tests and against the [simulator](Simulator), including the training-data recorder. Everything that depends on the real chips, the radio or the battery is still open.
+The board arrived on 2026-10-29 and runs the firmware, together with the app on a real phone, recording sessions included. The steps and the [measurements table](#measurements-to-record) record each result so far.
 
-This page is the plan for the first run on the real board. It follows the bring-up checklist in [`firmware/README.md`](https://github.com/Tropaion/Drill_Balancer/blob/main/firmware/README.md#bring-up-checklist-hardware) (36 steps) and the app's first-run checklist in [`app/README.md`](https://github.com/Tropaion/Drill_Balancer/blob/main/app/README.md#first-run-on-real-hardware) (16 items). Every `TODO(hw)` marker in the firmware maps to one of the 36 steps.
+This page follows the bring-up checklist in [`firmware/README.md`](https://github.com/Tropaion/Drill_Balancer/blob/main/firmware/README.md#bring-up-checklist-hardware) (36 steps) and the app's first-run checklist in [`app/README.md`](https://github.com/Tropaion/Drill_Balancer/blob/main/app/README.md#first-run-on-real-hardware) (16 items). Every `TODO(hw)` marker in the firmware maps to one of the 36 steps.
 
 Keep a serial monitor open for all steps (from `firmware/`, with ESP-IDF exported; see [Getting started](Getting-Started)):
 
@@ -133,9 +133,9 @@ From `app/README.md`, "First run on real hardware". None of this could be checke
 15. **Training data:** the join dialog on Android 10+ (approve; decline, then *Try again* reuses the device's session), whether mobile data stays the default with the soft-AP joined, the foreground notification and its *Stop* with the screen off, a 20 min take (no stall, the journal's size), Bluetooth out of range during a take (the take goes on; after 2 min the device ends it), walking out of Wi-Fi range (interrupted, reconnect), the manual join on Android 8-9 (which network the socket takes), the `rec_state` subscription after a reconnect, and on Android 17 the local network permission dialog on the first *Start* and what a refusal does.
 16. **Upload:** a token set and tested, a saved review uploading on Wi-Fi with its notification (also with the screen off), a 20 min take's upload (tens of MB, the foreground service of type dataSync on Android 14+), *Wi-Fi only* holding uploads on mobile data, a revoked token (401 stops the queue), the journal deleted after the upload, and the commits in the data repo (one per recording, "Update labels" after a second save).
 
-The app has been tested end to end on a real phone against the [simulator](Simulator) for items 1-14. That covers the phone side of them, but the simulator differs from the board in radio, timing and some pairing error codes, and it does not simulate rollback. MTU, PHY, throughput, the board's pairing behaviour and rollback still need the board.
+The app has been tested end to end on a real phone against the [simulator](Simulator) for items 1-14. That covers the phone side of them, but the simulator differs from the board in radio, timing and some pairing error codes, and it does not simulate rollback. Throughput, the board's pairing behaviour and rollback still need the board; the link values it negotiates are on [BLE protocol](BLE-Protocol#connection-parameters-mtu-and-phy).
 
-For items 15 and 16 there has been one end-to-end run so far, without a phone: five simulator takes, recorded through the app's recording engine in a JVM test over the LAN (`SimulatorEndToEndTest`, with the simulator's web API in place of BLE), were finalized, auto-labelled, reviewed and uploaded by the app in the Android emulator, checked by the data repo's validate Action and loaded with `dbdata.Dataset`. Still to come: a phone against the simulator over BLE, the soft-AP join with the simulator's `--rec-ap` hotspot, and then everything on the board (steps 27-36).
+For items 15 and 16 there has been one end-to-end run so far, without a phone: five simulator takes, recorded through the app's recording engine in a JVM test over the LAN (`SimulatorEndToEndTest`, with the simulator's web API in place of BLE), were finalized, auto-labelled, reviewed and uploaded by the app in the Android emulator, checked by the data repo's validate Action and loaded with `dbdata.Dataset`. The recorder then ran on the board with a real phone (BLE control, the soft-AP join, takes streamed without loss); the review and upload of board takes and steps 27-36 are open.
 
 ## `TODO(hw)` markers by component
 
@@ -192,7 +192,7 @@ grep -rn "TODO(hw)" firmware/components firmware/main
 
 ## Measurements to record
 
-None of these have been measured yet. Copy the table into an issue or this wiki and fill it in.
+Rows with a result are measured on the board. Copy the table into an issue or this wiki and fill in the rest.
 
 | Quantity | Condition | Expected / target | Measured |
 |---|---|---|---|
@@ -201,8 +201,8 @@ None of these have been measured yet. Copy the table into an issue or this wiki 
 | Charge termination | end of charge | about 25 mA at 4.2 V | to be measured |
 | Cell temperature | while charging | not warm | to be checked |
 | VCC3V3 fall time | after `pmu_power_off()` | within `POWER_OFF_SETTLE_MS` (1000 ms) | to be measured |
-| IMU sample rate | running | within 10 % of 448.4 Hz | to be measured |
-| Interpolated samples | running | about 10 % | to be measured |
+| IMU sample rate | running | within 10 % of 448.4 Hz | about 444 Hz; about 384 samples/s reach the 20 ms read (step 12) |
+| Interpolated samples | running | about 10 % | none: TIMESTAMP reads 0, so no gap is filled (step 12) |
 | Current, ACTIVE | 100 % brightness, BLE connected | | to be measured |
 | Current, ACTIVE | 100 % brightness, no BLE link | | to be measured |
 | Current, DIM | 20 % brightness | | to be measured |
@@ -221,7 +221,7 @@ None of these have been measured yet. Copy the table into an issue or this wiki 
 | Microphone level | running drill, wood and masonry, 0-18 dB gain | no clipping, headroom | to be measured |
 | Audio rate | 5 min take | within 0.1 % of 16 000 Hz, no DMA overflows | to be measured |
 | IMU-audio offset | tap test | a fixed value for the dataset | to be measured |
-| Recording throughput | RAW448, both microphones, 1 / 5 / 10 m | about 71 KB/s, no dropped records | to be measured |
+| Recording throughput | RAW448, both microphones, 1 / 5 / 10 m | about 71 KB/s, no dropped records | about 72 kB/s, no lost records, phone next to the board; 1 / 5 / 10 m to be measured |
 | Internal heap | AP up; take with microphones | at least 20 KB free | 76 KB (AP up), 62 KB (take) |
 | Current, recording | AP, BLE, both microphones | | to be measured |
 | Angle accuracy | against a spirit level at 0° and 90°, after mount calibration | error ≤ 0.2° | to be measured |

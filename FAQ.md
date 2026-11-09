@@ -6,10 +6,9 @@ say what the code does; where something needs the real board, it says so.
 ## Status
 
 **Can I use it on a drill today?**
-Not yet in a proven way. The board has not arrived, and nothing has run on
-real hardware. The firmware and app are written and tested on a PC and in
-the [Simulator](Simulator). First comes the
-[hardware bring-up](Hardware-Bring-Up).
+Not yet in a proven way. The firmware runs on the board and the app works
+with it, but accuracy against a spirit level and battery life are not
+measured yet (see [hardware bring-up](Hardware-Bring-Up)).
 
 **Is there a ready-made APK or firmware binary?**
 No. Build both from source: [Getting started](Getting-Started). The release

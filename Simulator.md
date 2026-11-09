@@ -4,7 +4,7 @@
 
 It is not an emulator of the ESP32. It runs the firmware's **hardware-independent C code**, compiled for the PC, and replaces the ESP glue and the hardware with Python.
 
-> Status: the board has not arrived yet, so the simulator is the only "device" anything has run against. It has its own test suite (158 tests, no Bluetooth needed). The Android app has been tested end to end on a real phone against it (live view, settings, calibration, OTA). The recorder ran end to end once: takes recorded through the app's engine in a JVM test (over the LAN, the panel's API in place of BLE), then finalized, reviewed and uploaded by the app in the Android emulator. A phone against it over BLE and the hotspot join are still to come. It does not replace the [hardware bring-up](Hardware-Bring-Up): radio, Wi-Fi, timing, the sensor's real noise, the microphones and the post-OTA self-test differ (see [Differences from the board](#differences-from-the-board)).
+> Status: the simulator is the way to test the app and the firmware's logic without the board. It has its own test suite (158 tests, no Bluetooth needed). The Android app has been tested end to end on a real phone against it (live view, settings, calibration, OTA). The recorder ran end to end once: takes recorded through the app's engine in a JVM test (over the LAN, the panel's API in place of BLE), then finalized, reviewed and uploaded by the app in the Android emulator. The `--rec-ap` hotspot join has not been tried; the soft-AP join was tested on the board. It does not replace the [hardware bring-up](Hardware-Bring-Up): radio, Wi-Fi, timing, the sensor's real noise, the microphones and the post-OTA self-test differ (see [Differences from the board](#differences-from-the-board)).
 
 ## How it is built
 

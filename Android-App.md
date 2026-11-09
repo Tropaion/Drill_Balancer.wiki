@@ -8,14 +8,12 @@ private GitHub data repo. Source: `app/` (Kotlin, Jetpack Compose with
 Material 3, Nordic Android-BLE-Library, WorkManager). Package
 `dev.drillbalancer`, version 0.1.0.
 
-> **Status:** the app is written and passes its JVM tests (unit, Robolectric
-> and Roborazzi screenshot tests). It has not been used with a real board,
-> because there is none yet. It has been tested end to end on a real phone
-> against the PC [Simulator](Simulator). The app README's
-> "First run on real hardware" checklist (16 items) is still open.
-> The training-data part ran in the Android emulator on takes the app's
-> engine recorded from the simulator (finalize, review, upload); recording
-> on a real phone, with the Wi-Fi join, is still to come.
+> **Status:** the app runs on a real phone with the board: pairing, live
+> values, settings and recording sessions. It passes its JVM tests (unit,
+> Robolectric and Roborazzi screenshot tests) and was tested end to end
+> against the PC [Simulator](Simulator). Still to check with the board:
+> calibrations, OTA, and the review and upload of its takes; see the app
+> README's "First run on real hardware" checklist.
 >
 > The screenshots below are the committed Roborazzi reference images
 > (rendered on the JVM, 720x1560 unless noted). Values in them, such as

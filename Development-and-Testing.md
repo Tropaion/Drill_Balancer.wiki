@@ -2,7 +2,7 @@
 
 How the repository is laid out, how to run every test suite, how to add tests, and the conventions the code follows. For a first build and flash, start with [Getting started](Getting-Started).
 
-> Status: all suites below run without the board, locally and in [CI](#continuous-integration) on every push. Nothing has run on real hardware yet, so passing tests say nothing about the `TODO(hw)` items; those are on [Hardware bring-up](Hardware-Bring-Up).
+> Status: all suites below run without the board, locally and in [CI](#continuous-integration) on every push. Passing tests say nothing about the `TODO(hw)` items; they need the board ([Hardware bring-up](Hardware-Bring-Up)).
 
 ## Repository layout
 

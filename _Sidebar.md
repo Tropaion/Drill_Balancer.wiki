@@ -26,5 +26,5 @@
 - [Hardware bring-up](Hardware-Bring-Up)
 
 ---
-Status: not yet run on real hardware.
+Status: [Hardware bring-up](Hardware-Bring-Up)
 [Repository](https://github.com/Tropaion/Drill_Balancer)

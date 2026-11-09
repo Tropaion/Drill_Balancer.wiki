@@ -4,12 +4,12 @@ Where the project stands, what comes next, and ideas for later.
 
 ## Current status
 
-- **The board has not arrived yet. Nothing has run on real hardware.**
-- The firmware (version 0.1.0) is written, builds and passes its host tests (20 suites, 420 cases); the UI preview renders 35 screens with 70 checks.
-- The Android app (version 0.1.0) is written and passes its JVM tests (685 in the last local run, including 93 screenshot tests; 6 opt-in tests skipped).
+- **The firmware runs on the board** (since 2026-10-29) together with the app on a real phone: display and touch, the level screens, the BOOT key, pairing, live values, settings and the battery readout. Hardware bring-up is in progress.
+- The firmware (version 0.1.0) builds and passes its host tests (20 suites, 420 cases); the UI preview renders 35 screens with 70 checks.
+- The Android app (version 0.1.0) passes its JVM tests (685 in the last local run, including 93 screenshot tests; 6 opt-in tests skipped).
 - The PC [simulator](Simulator) runs the firmware's own logic and passes its 158 tests; the Python BLE client passes 20, the dataset tools (`dbdata`) 206.
-- The app's level part has been tested end to end on a real phone against the simulator: scan, pairing, live values, settings and their conflicts, both calibrations, OTA (about 100 KiB/s at MTU 517; the board will use 247) and the fault cases. The bugs it found are fixed.
-- The [training-data recorder](Training-Data) is written in the firmware, the simulator, the app and the dataset tools. It ran end to end against the simulator: record (the app's engine in a JVM test), then auto-label, review and upload to a private data repo in the Android emulator. The run on a real phone (BLE to the simulator, the soft-AP join over a PC hotspot) is next.
+- The app's level part has been tested end to end on a real phone against the simulator: scan, pairing, live values, settings and their conflicts, both calibrations, OTA (about 100 KiB/s at MTU 517; the board uses 247) and the fault cases. The bugs it found are fixed.
+- The [training-data recorder](Training-Data) is written in the firmware, the simulator, the app and the dataset tools. It ran end to end against the simulator: record (the app's engine in a JVM test), then auto-label, review and upload to a private data repo in the Android emulator. It also ran on the real board with a real phone (2026-11-09): BLE control, the soft-AP join, takes streamed at about 72 kB/s with no lost records. The review and upload of board takes are next.
 - CI on GitHub Actions runs on every push: firmware host tests and UI preview, the firmware build, the simulator tests, the simulator's OTA of the built image, the dataset tools, the BLE client, the CI scripts' own tests and the app (tests, lint, screenshots).
 - A version tag publishes the firmware image and a signed APK as a GitHub release, and the app offers both updates.
 
@@ -62,7 +62,7 @@ flowchart LR
 
 ## Next: hardware bring-up
 
-When the board arrives, work through [Hardware bring-up](Hardware-Bring-Up) in order. The first step is the battery polarity check, before the cell is plugged in.
+Work through [Hardware bring-up](Hardware-Bring-Up) in order; it records what is done.
 
 Then measure and write down (see the [record table](Hardware-Bring-Up#measurements-to-record)):
 
@@ -73,14 +73,15 @@ Then measure and write down (see the [record table](Hardware-Bring-Up#measuremen
 - the vibration detector's duty (the drill held still at least 0.8, handling and the bench at most 0.2), the turn detector (the drill held still while it runs stays below 0.3 rad/s, carrying and repositioning it passes), that a move straight after the motor stops counts, and that a device put away in a running vehicle sleeps within 3 min + `sleep_s` (and how it behaves on a drive with turns);
 - OTA throughput over the real radio;
 - stack high-water marks of the sensor, control and NimBLE tasks;
-- for the recorder: microphone order, gain and clipping on a running drill, the IMU-audio offset (tap test), the stream's throughput and BLE next to the soft-AP, free internal heap, current and heat while recording.
+- for the recorder: microphone order, gain and clipping on a running drill, the IMU-audio offset (tap test), the stream's throughput at 1, 5 and 10 m and BLE next to the soft-AP, current and heat while recording.
 
 Every `TODO(hw)` constant gets confirmed or changed from these results.
 
 Also on the list:
 
 - Confirm that the post-OTA rollback works on the board (the simulator does not cover it).
-- Before the board: the recorder on a real phone against the simulator (BLE control, the soft-AP join over a PC hotspot with `--rec-ap`).
+- An IMU sample counter for recordings: the IMU's timestamp reads 0 on this board, so takes from it carry no chip time.
+- The microphone levels: the first takes on the board, in a quiet room, read near silence; check them with sound.
 
 ## Next goal: the on-device model
 

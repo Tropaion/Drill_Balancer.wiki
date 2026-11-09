@@ -2,7 +2,7 @@
 
 How the firmware and the Android app are built: components, tasks, data flow, the recording path, the angle math, the boot sequence and the flash layout.
 
-> Status: everything here is written and host-tested where it is hardware-independent, and the [simulator](Simulator) runs the same C core. Nothing has run on the real board yet, so neither the soft-AP nor the microphones have. Constants marked `TODO(hw)` in the code are still to be checked on hardware; see [Hardware bring-up](Hardware-Bring-Up).
+> Status: everything here is written and host-tested where it is hardware-independent, and the [simulator](Simulator) runs the same C core. The firmware runs on the board, including the recorder's soft-AP and microphone capture. Constants marked `TODO(hw)`, among them the microphone level and order, are still to be checked on hardware; see [Hardware bring-up](Hardware-Bring-Up).
 
 ## Firmware at a glance
 

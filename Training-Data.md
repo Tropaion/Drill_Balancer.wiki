@@ -8,15 +8,14 @@ on-device model that recognises the drilling phases (motor on, contact,
 breakthrough, ...), the material, the tool and problems such as a stuck
 bit. That model does not exist yet; see [Roadmap](Roadmap).
 
-> **Status:** written and tested without the board. The firmware's recorder
-> is host-tested, the [simulator](Simulator) runs the same recorder, the
-> app's recording engine has recorded takes from the simulator in a JVM test
-> (over the LAN), and the app in the Android emulator finalized,
-> auto-labelled, reviewed and uploaded them, end to end. The record screens
-> on a phone (BLE control, soft-AP join) are still to come. Microphone order
-> and gain, the real Wi-Fi join, throughput and Wi-Fi/BLE coexistence wait
-> for the board (see
-> [Hardware bring-up](Hardware-Bring-Up#recorder-training-data)).
+> **Status:** recording runs on the board with a real phone: BLE control,
+> the soft-AP join, takes streamed at about 72 kB/s with no lost records.
+> Takes recorded from the [simulator](Simulator) were finalized,
+> auto-labelled, reviewed and uploaded by the app, end to end. Still open on
+> the board: the review and upload of its takes, microphone order and gain,
+> throughput at a distance, Wi-Fi/BLE coexistence, and an IMU sample counter
+> (the IMU's timestamp reads 0 on this board, so takes carry no chip time);
+> see [Hardware bring-up](Hardware-Bring-Up#recorder-training-data).
 
 ## How it works
 
@@ -375,7 +374,7 @@ auto-detector are in `firmware/tools/dataset/README.md`.
   for contacts and breakthroughs, but `motor_on` comes late in a loud room,
   and without audio it finds only the motor runs. Review every take.
 - Microphone order and gain, the delay between IMU and audio, and the
-  throughput on the real board are not measured yet (`TODO(hw)`).
+  throughput at a distance are not measured yet (`TODO(hw)`).
 - RAW897 (896.8 Hz) exists in the firmware but is experimental; the app
   records RAW448 (±4 g) or RAW448_16G (±16 g, hammer mode).
 - Android 8 and 9 cannot join the device's Wi-Fi for the app; you join it in

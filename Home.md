@@ -12,25 +12,14 @@ photos of the device.*
 
 ## Status
 
-> **The board has not arrived yet. Nothing has run on real hardware.**
->
-> - The firmware is written, builds with ESP-IDF 5.5.1 and passes its host
->   tests on a PC (20 test suites, 420 test cases). CI on GitHub Actions
->   runs them, the build and every other suite on each push.
-> - The Android app is written and passes its JVM tests (unit, Robolectric
->   and Roborazzi screenshot tests). It has been tested end to end on a real
->   phone against the PC simulator.
-> - The [training-data recorder](Training-Data) ran end to end against the
->   simulator: record (the app's engine in a JVM test), then auto-label,
->   review and upload in the Android emulator; the run on a real phone is
->   next.
-> - Every hardware-dependent detail (axis directions, wake-on-motion,
->   current draw, charging, panel visible area, OTA speed, microphones,
->   Wi-Fi throughput) is still to be checked. See
->   [Hardware bring-up](Hardware-Bring-Up).
+> **The firmware runs on the board, together with the app on a real phone,
+> recording sessions included. Hardware bring-up is in progress.** What works
+> and what is still open: [Roadmap](Roadmap#current-status). Measurements:
+> [Hardware bring-up](Hardware-Bring-Up).
 
-Numbers in this wiki come from the code and its constants. Anything that
-needs the real board is marked *to be measured*.
+Numbers in this wiki come from the code and its constants unless they say
+they were measured on the board. Anything still to be checked there is
+marked *to be measured*.
 
 ## What it does
 
