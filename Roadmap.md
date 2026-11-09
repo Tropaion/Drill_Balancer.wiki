@@ -81,7 +81,7 @@ Also on the list:
 
 - Confirm that the post-OTA rollback works on the board (the simulator does not cover it).
 - An IMU sample counter for recordings: the IMU's timestamp reads 0 on this board, so takes from it carry no chip time.
-- The microphone levels: the first takes on the board, in a quiet room, read near silence; check them with sound.
+- The microphones: both meters respond to sound on the board; their order, gain and clipping on a running drill are still to check.
 
 ## Next goal: the on-device model
 

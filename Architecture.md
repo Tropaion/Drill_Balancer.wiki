@@ -280,7 +280,7 @@ The power states after boot are on [Power and sleep](Power-and-Sleep).
 ## Configuration
 
 - `firmware/sdkconfig.defaults` holds the board-wide options (target `esp32s3`, flash and partitions, PSRAM, caches, LVGL, rollback, console on USB Serial/JTAG).
-- `firmware/sdkconfig.d/*.defaults` holds one fragment per feature: `ble`, `board`, `main`, `recorder`, `ui`. They are applied in name order after `sdkconfig.defaults`. `recorder` puts Wi-Fi and lwIP buffers in PSRAM where they can go, keeps the Wi-Fi code out of IRAM and sizes the TCP send buffer.
+- `firmware/sdkconfig.d/*.defaults` holds one fragment per feature: `ble`, `board`, `main`, `memory`, `recorder`, `ui`. They are applied in name order after `sdkconfig.defaults`. `recorder` puts Wi-Fi and lwIP buffers in PSRAM where they can go, keeps the Wi-Fi code out of IRAM and sizes the TCP send buffer.
 - Defaults apply only to options not yet in `sdkconfig`. After changing a defaults file, delete `firmware/sdkconfig` and `firmware/build/`.
 - `DB_COMPONENTS="board;imu"` builds only some components (plus `main` and their dependencies); see [Development and testing](Development-and-Testing).
 
