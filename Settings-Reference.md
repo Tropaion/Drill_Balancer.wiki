@@ -27,7 +27,7 @@ The firmware is the source of truth: `firmware/components/settings/include/setti
 | `off_min` | Time in deep sleep before the device powers off; 0 = never | int, min | 60 | 0 .. 1440 | Power off after sleep | Power off after sleep |
 | `ble` | Bluetooth on or off | bool | `true` | | Bluetooth (switch) | Bluetooth |
 | `stale_s` | Time after a zero when the yaw (left/right) reading is flagged as drifting | int, s | 60 | 10 .. 600 | (none) | Yaw drift warning after |
-| `dot_inv` | Mirror the crosshair dot (and the up/down arrow) in x and y | bool | `false` | | Invert dot (switch) | Invert dot |
+| `dot_inv` | Mirror the crosshair dot (and the up/down arrow and R/L) in x and y; the app's live view follows it | bool | `false` | | Invert dot (switch) | Invert dot |
 
 All ranges are inclusive.
 

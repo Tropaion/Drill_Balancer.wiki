@@ -240,7 +240,8 @@ you don't want (it asks first). A take that was not uploaded is gone for
 good and is never uploaded. An uploaded one is only removed from the phone;
 the data repo keeps it. An upload of that take still waiting or running is
 stopped; one that is already committing still reaches the data repo. It
-also works for a take that cannot be reviewed.
+also works for a take that cannot be reviewed. To delete several takes,
+tap *Select* above the list, tick them and tap *Delete N takes*.
 
 The labels:
 
