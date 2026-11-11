@@ -10,7 +10,7 @@ Sources of truth:
 
 The Android app's `protocol` package is a copy of this contract; `FirmwareConformanceTest` checks it against the C headers on every test run, and `RecStreamConformanceTest` checks the app's stream decoder against `rec_stream.h`.
 
-> Status: the codec is host-tested (`test_ble_codec`, 43 cases), and the whole protocol runs in the [simulator](Simulator) over BlueZ. The link values measured on the board are under [Connection parameters](#connection-parameters-mtu-and-phy); throughput (OTA) on the board is still to be measured (see [Hardware bring-up](Hardware-Bring-Up)).
+> Status: the codec is host-tested (`test_ble_codec`, 45 cases), and the whole protocol runs in the [simulator](Simulator) over BlueZ. The link values measured on the board are under [Connection parameters](#connection-parameters-mtu-and-phy); throughput (OTA) on the board is still to be measured (see [Hardware bring-up](Hardware-Bring-Up)).
 
 ## Overview
 

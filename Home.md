@@ -5,7 +5,7 @@ touch screen sits on the back of the drill and faces you. It shows how far
 the bit is off level or off vertical, so you can drill
 straight holes without a spirit level.
 
-![Level screens and the settings list](https://raw.githubusercontent.com/Tropaion/Drill_Balancer/main/docs/images/device-overview.png)
+![Wall view, level view, wall view with the yaw drift warning and the settings list](https://raw.githubusercontent.com/Tropaion/Drill_Balancer/main/docs/images/device-overview.png)
 
 *Screens rendered on a PC from the real firmware UI code (host preview), not
 photos of the device.*

@@ -5,9 +5,9 @@ Where the project stands, what comes next, and ideas for later.
 ## Current status
 
 - **The firmware runs on the board** (since 2026-10-29) together with the app on a real phone: display and touch, the level screens, the BOOT key, pairing, live values, settings and the battery readout. Hardware bring-up is in progress.
-- The firmware (version 0.1.0) builds and passes its host tests (20 suites, 420 cases); the UI preview renders 35 screens with 70 checks.
-- The Android app (version 0.1.0) passes its JVM tests (685 in the last local run, including 93 screenshot tests; 6 opt-in tests skipped).
-- The PC [simulator](Simulator) runs the firmware's own logic and passes its 158 tests; the Python BLE client passes 20, the dataset tools (`dbdata`) 206.
+- The firmware (version 0.1.0) builds and passes its host tests (20 suites, 442 cases); the UI preview renders 34 screens with 88 checks.
+- The Android app (version 0.1.0) passes its JVM tests (801 in the last local run, including 106 screenshot tests; 6 opt-in tests skipped).
+- The PC [simulator](Simulator) runs the firmware's own logic and passes its 170 tests; the Python BLE client passes 20, the dataset tools (`dbdata`) 207.
 - The app's level part has been tested end to end on a real phone against the simulator: scan, pairing, live values, settings and their conflicts, both calibrations, OTA (about 100 KiB/s at MTU 517; the board uses 247) and the fault cases. The bugs it found are fixed.
 - The [training-data recorder](Training-Data) is written in the firmware, the simulator, the app and the dataset tools. It ran end to end against the simulator: record (the app's engine in a JVM test), then auto-label, review and upload to a private data repo in the Android emulator. It also ran on the real board with a real phone (2026-11-09): BLE control, the soft-AP join, takes streamed at about 72 kB/s with no lost records. The review and upload of board takes are next.
 - CI on GitHub Actions runs on every push: firmware host tests and UI preview, the firmware build, the simulator tests, the simulator's OTA of the built image, the dataset tools, the BLE client, the CI scripts' own tests and the app (tests, lint, screenshots).
@@ -27,12 +27,12 @@ Where the project stands, what comes next, and ideas for later.
 |---|---|---|---|
 | **M0 Skeleton**: BSP, LVGL, OTA partitions, flashing over USB-C | yes | `idf.py build` produces `drillbalancer.bin` | flash and boot log (step 2) |
 | **M1 Power**: PMU init, battery %, voltage, charging, PWR key | yes | `test_pmu_events` (12), `test_power_fsm` (58), simulator | rails, charging at 400 mA / 25 mA / 4.2 V, gauge at boot, power-off, PWR key (steps 3-7) |
-| **M2 IMU and fusion** | yes | `test_imu_frame` (35), `test_fusion` (9), `test_level_math` (7) | byte order, FIFO, axis map, gap filling, LPF tuning, noise on the bench and with the drill running (steps 8-15) |
-| **M3 Level UI, settings, NVS, calibrations** | yes | `test_level` (37), `test_accel_cal` (24), `test_settings` (21), `test_ui_logic` (33), UI preview (35 screens, 70 checks), simulator panel | visible area and touch alignment (step 22), NVS persistence on the device |
+| **M2 IMU and fusion** | yes | `test_imu_frame` (42), `test_fusion` (14), `test_level_math` (7) | byte order, FIFO, axis map, gap filling, LPF tuning, noise on the bench and with the drill running (steps 8-15) |
+| **M3 Level UI, settings, NVS, calibrations** | yes | `test_level` (38), `test_accel_cal` (24), `test_settings` (22), `test_ui_logic` (39), UI preview (34 screens, 88 checks), simulator panel | visible area and touch alignment (step 22), NVS persistence on the device |
 | **M4 Auto-off**: dim, deep sleep, wake-on-motion, AXP2101 off, a running drill keeps the screen on | yes | `test_power_fsm`, `test_vibration` (15), `test_turn` (11), simulator | vibration detector threshold (step 14), WoM polarity and threshold (150 mg now), ALDO1, display and touch sleep, IRQ lines, current per state (steps 16-21) |
-| **M5 BLE GATT** | yes | `test_ble_codec` (43), `db_client.py` tests, simulator over BlueZ | pairing on the board, 60 s idle drop, repeated pairing (step 23) |
+| **M5 BLE GATT** | yes | `test_ble_codec` (45), `db_client.py` tests, simulator over BlueZ | pairing on the board, 60 s idle drop, repeated pairing (step 23) |
 | **M6 BLE OTA** | yes | `test_ota_proto` (38), `test_db_client` (20), simulator OTA with a real image, app `OtaClientTest` and `FakeOtaDeviceTest` | throughput and NACKs (step 24), rollback (step 25), stack high-water marks (step 26) |
-| **M7 Android app** | yes | 685 JVM tests incl. 93 screenshot tests; phone against the simulator done | the app's first-run checklist (16 items) |
+| **M7 Android app** | yes | 801 JVM tests incl. 106 screenshot tests; phone against the simulator done | the app's first-run checklist (16 items) |
 
 ### Training-data recorder
 
@@ -41,7 +41,7 @@ milestones after M7.
 
 | Milestone | Written | Tested off-hardware | Still needs the board |
 |---|---|---|---|
-| **R1 Dataset contract**: taxonomy, JSON schemas, `dbdata` (read, validate, index, windows, `Dataset`), data repo template and its `validate` Action | yes | `dbdata` tests (206), the Action on a data repo | |
+| **R1 Dataset contract**: taxonomy, JSON schemas, `dbdata` (read, validate, index, windows, `Dataset`), data repo template and its `validate` Action | yes | `dbdata` tests (207), the Action on a data repo | |
 | **R2 Recorder core**: stream format, ring, session state machine, timestamps, IMU raw runs, the recorder BLE service | yes | `test_rec_stream` (11), `test_rec_ring` (13), `test_rec_fsm` (28), `test_rec_ts` (6), `test_rec_golden` (3), `test_rec_util` (7), `test_ble_codec`, `dbdata.dbrec` against the golden stream | |
 | **R3 Simulator recorder and auto-detector**: LAN stream, `--rec-ap` hotspot, `DrillScenario`, audio, ground truth, panel controls; `dbdata.autodetect`, `synth` | yes | simulator tests (158), the detector against synthetic takes (detector `dbauto/1.2.0`) | the detector on real takes |
 | **R4 Firmware glue**: soft-AP and TCP stream, both microphones (ES7210, 16 kHz), IMU profiles RAW448 / RAW448_16G / RAW897, a software low-pass for the level under the raw profiles, REC pill, sleep / OTA / calibration blocked during a session | yes | `idf.py build`, `test_lpf` (9), `test_power_fsm`, `test_ui_logic`, UI preview | microphone order and gain, audio clock, IMU-audio offset, raw profiles, soft-AP join, throughput and coexistence, heap, current (steps 27-36) |

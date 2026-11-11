@@ -10,7 +10,7 @@ Both can be started on the device (Settings) or in the
 settings (NVS) and survive reboots and sleep.
 
 > **Status:** the calibration math is host-tested (`test_accel_cal`, 24
-> cases; `test_level`, 37 cases) and runs in the [Simulator](Simulator).
+> cases; `test_level`, 38 cases) and runs in the [Simulator](Simulator).
 > Nothing has been calibrated on a real board yet. Real-world accuracy is
 > *to be measured*.
 

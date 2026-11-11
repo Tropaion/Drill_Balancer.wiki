@@ -4,7 +4,7 @@
 
 It is not an emulator of the ESP32. It runs the firmware's **hardware-independent C code**, compiled for the PC, and replaces the ESP glue and the hardware with Python.
 
-> Status: the simulator is the way to test the app and the firmware's logic without the board. It has its own test suite (158 tests, no Bluetooth needed). The Android app has been tested end to end on a real phone against it (live view, settings, calibration, OTA). The recorder ran end to end once: takes recorded through the app's engine in a JVM test (over the LAN, the panel's API in place of BLE), then finalized, reviewed and uploaded by the app in the Android emulator. The `--rec-ap` hotspot join has not been tried; the soft-AP join was tested on the board. It does not replace the [hardware bring-up](Hardware-Bring-Up): radio, Wi-Fi, timing, the sensor's real noise, the microphones and the post-OTA self-test differ (see [Differences from the board](#differences-from-the-board)).
+> Status: the simulator is the way to test the app and the firmware's logic without the board. It has its own test suite (170 tests, no Bluetooth needed). The Android app has been tested end to end on a real phone against it (live view, settings, calibration, OTA). The recorder ran end to end once: takes recorded through the app's engine in a JVM test (over the LAN, the panel's API in place of BLE), then finalized, reviewed and uploaded by the app in the Android emulator. The `--rec-ap` hotspot join has not been tried; the soft-AP join was tested on the board. It does not replace the [hardware bring-up](Hardware-Bring-Up): radio, Wi-Fi, timing, the sensor's real noise, the microphones and the post-OTA self-test differ (see [Differences from the board](#differences-from-the-board)).
 
 ## How it is built
 
@@ -325,7 +325,7 @@ cd firmware/tools/sim
 - One recorder test exports a take with the dataset tools (`dbdata.dbrec` and `dbdata.validate`, through `tests/dataset_probe.py`) and checks that the breakthrough shows in the IMU and in the audio within 5 ms of the ground truth; it is skipped without `firmware/tools/dataset/.venv`.
 - Skipped when something is missing: the BLE wire test without `dbus-daemon`, the touch rules test without `node`, the six tests that send a real firmware image without `firmware/build/drillbalancer.bin`. CI runs those six in a job of their own with the image it built (see [Development and testing](Development-and-Testing#continuous-integration)).
 - Packets are decoded with `tools/ble/db_client.py`, which was written against the C structs independently of the simulator.
-- The suite has 158 test methods across the eleven `tests/test_*.py` files.
+- The suite has 170 test methods across the eleven `tests/test_*.py` files.
 
 More on all test suites: [Development and testing](Development-and-Testing).
 

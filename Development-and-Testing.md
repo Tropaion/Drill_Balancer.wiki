@@ -45,15 +45,15 @@ Generated and local files are gitignored: `firmware/build/`, `firmware/build-*/`
 
 | Suite | Run from | Command | Size | Needs |
 |---|---|---|---|---|
-| Firmware host tests | `firmware/` | cmake + ctest, [below](#firmware-host-tests) | 20 suites, 420 cases | ESP-IDF tree (Unity, cJSON, mbedtls), cmake, ninja, gcc |
-| UI preview | `firmware/` | `cmake --build build-test-all --target ui_preview_png` | 35 screens, 70 touch/flow checks | the above, plus `managed_components/lvgl__lvgl` and python3 |
+| Firmware host tests | `firmware/` | cmake + ctest, [below](#firmware-host-tests) | 20 suites, 442 cases | ESP-IDF tree (Unity, cJSON, mbedtls), cmake, ninja, gcc |
+| UI preview | `firmware/` | `cmake --build build-test-all --target ui_preview_png` | 34 screens, 88 touch/flow checks | the above, plus `managed_components/lvgl__lvgl` and python3 |
 | Python BLE client | `firmware/tools/ble` | `python3 db_client.py --dry-run` and `python3 -m unittest test_db_client` | codec self-check, 20 tests | python3 only |
-| Simulator | `firmware/tools/sim` | `.venv/bin/python -m unittest discover -s tests` | 158 tests | venv, ESP-IDF tree; `dbus-daemon`, `node`, the dataset tools' venv and a built `drillbalancer.bin` optional |
-| Dataset tools | `firmware/tools/dataset` | `.venv/bin/python -m unittest discover -s tests`, plus the fixture checks | 206 tests | venv (numpy, pandas, soundfile, jsonschema); the simulator's C core for the synthetic takes |
-| CI scripts | repository root | `tools/ci/test_ci.sh` | 28 checks | bash, git, python3 |
-| Android app | `app/` | `./gradlew testDebugUnitTest` | 685 tests (6 of them opt-in, skipped by default), incl. 93 in the screenshot test classes | Android SDK 37, JDK 17+ |
+| Simulator | `firmware/tools/sim` | `.venv/bin/python -m unittest discover -s tests` | 170 tests | venv, ESP-IDF tree; `dbus-daemon`, `node`, the dataset tools' venv and a built `drillbalancer.bin` optional |
+| Dataset tools | `firmware/tools/dataset` | `.venv/bin/python -m unittest discover -s tests`, plus the fixture checks | 207 tests | venv (numpy, pandas, soundfile, jsonschema); the simulator's C core for the synthetic takes |
+| CI scripts | repository root | `tools/ci/test_ci.sh` | 46 checks | bash, git, python3 |
+| Android app | `app/` | `./gradlew testDebugUnitTest` | 801 tests (6 of them opt-in, skipped by default), incl. 106 in the screenshot test classes | Android SDK 37, JDK 17+ |
 
-All figures are from local runs on 2026-10-27 at commit `e60e7b5`, every suite passing: ctest and the Unity summaries, the preview's `OK: 0 check failure(s)` run, `Ran N tests` of each Python suite, `28 passed, 0 failed` of `test_ci.sh`, and the app's JUnit XML (685 tests, 0 failures, 6 skipped).
+All figures are from local runs on 2026-11-11 at commit `ba49df7`, every suite passing: ctest and the Unity summaries, the preview's `OK: 0 check failure(s)` run, `Ran N tests` of each Python suite, `46 passed, 0 failed` of `test_ci.sh`, and the app's JUnit XML (801 tests, 0 failures, 6 skipped).
 
 ## Firmware host tests
 
@@ -75,15 +75,15 @@ ctest --test-dir build-test-all --output-on-failure
 | ctest suite | Source | Code under test | Cases |
 |---|---|---|---|
 | `test_level_math` | `test_host/test_level_math.c` | `level/level_math.c` | 7 |
-| `test_fusion` | `test_host/test_fusion.c` | `level/fusion.c` (Mahony) | 9 |
-| `test_level` | `test_host/test_level.c` | `level/level.c` (view choice, zero, mount calibration) | 37 |
+| `test_fusion` | `test_host/test_fusion.c` | `level/fusion.c` (Mahony) | 14 |
+| `test_level` | `test_host/test_level.c` | `level/level.c` (view choice, zero, mount calibration) | 38 |
 | `test_accel_cal` | `test_host/test_accel_cal.c` | `level/accel_cal.c` (six-position sensor calibration) | 24 |
 | `test_vibration` | `test_host/test_vibration.c` | `level/vibration.c` (running-motor detector) | 15 |
 | `test_turn` | `test_host/test_turn.c` | `level/turn.c` (turn detector: handling vs. motor vibration) | 11 |
 | `test_lpf` | `test_host/test_lpf.c` | `level/lpf.c` (the software LPF under the RAW profiles) | 9 |
-| `test_ble_codec` | `test_host/ble/test_ble_codec.c` | `ble/src/ble_codec.c` (also rec_ctrl, rec_state, LEVEL records) | 43 |
+| `test_ble_codec` | `test_host/ble/test_ble_codec.c` | `ble/src/ble_codec.c` (also rec_ctrl, rec_state, LEVEL records) | 45 |
 | `test_pmu_events` | `test_host/board/test_pmu_events.c` | `board/src/pmu_events.c` (AXP2101 register decoding) | 12 |
-| `test_imu_frame` | `test_host/imu/test_imu_frame.c` | `imu/src/imu_frame.c` (QMI8658 frame decoding, profiles, gap plan, raw runs) | 35 |
+| `test_imu_frame` | `test_host/imu/test_imu_frame.c` | `imu/src/imu_frame.c` (QMI8658 frame decoding, profiles, gap plan, raw runs) | 42 |
 | `test_ota_proto` | `test_host/ota/test_ota_proto.c` | `ota/src/ota_proto.c` + mbedtls SHA-256 | 38 |
 | `test_power_fsm` | `test_host/power/test_power_fsm.c` | `power/src/power_fsm.c` (incl. the vibration hold and the recording block) | 58 |
 | `test_rec_stream` | `test_host/recorder/test_rec_stream.c` | `recorder/src/rec_stream.c` (record encoding, CRC) | 11 |
@@ -92,8 +92,8 @@ ctest --test-dir build-test-all --output-on-failure
 | `test_rec_ts` | `test_host/recorder/test_rec_ts.c` | `recorder/src/rec_ts.c` (TIMESTAMP extension, rates) | 6 |
 | `test_rec_golden` | `test_host/recorder/test_rec_golden.c` | the golden stream `vectors/golden_stream.bin`, which the app and `dbdata.dbrec` decode | 3 |
 | `test_rec_util` | `test_host/recorder/test_rec_util.c` | `recorder/src/rec_util.c` (AP credentials, HELLO, audio channels, the IMU tap) | 7 |
-| `test_settings` | `test_host/settings/test_settings.c` | `settings/src/settings.c` (+ cJSON) | 21 |
-| `test_ui_logic` | `test_host/ui_preview/test_ui_logic.c` | `ui/src/ui_logic.c` | 33 |
+| `test_settings` | `test_host/settings/test_settings.c` | `settings/src/settings.c` (+ cJSON) | 22 |
+| `test_ui_logic` | `test_host/ui_preview/test_ui_logic.c` | `ui/src/ui_logic.c` | 39 |
 | **Total** | | | **420** |
 
 Not host-tested (device-only glue): `settings_store.c` (NVS), `ota_update.c` (`esp_ota_*`), `ble_service.c` (NimBLE), the I2C part of `imu.c`, `pmu.cpp` (XPowersLib), `power.c`, `recorder.c`, `rec_wifi.c` (soft-AP, TCP), `rec_audio.c` (I2S, ES7210), `main/control.c` and `main/sensor_task.c`. The UI screens (`ui.c`, `ui_level.c`, `ui_settings.c`, `ui_cal.c`) are exercised by the UI preview. Much of the glue also runs in the [simulator](Simulator) through `sim_core.c`, which mirrors it with the same constants.
@@ -107,13 +107,13 @@ cmake --build build-test-all --target ui_preview_png   # writes test_host/ui_pre
 ```
 
 - The `ui_preview_png` target only exists if `firmware/managed_components/lvgl__lvgl/lvgl.h` exists. Run `idf.py build` (or `idf.py reconfigure`) once so the component manager fetches LVGL, then re-run the `cmake -S test_host ...` configure step.
-- It prints `OK: 0 check failure(s)` when every check passes. It renders 35 screens and has 70 `CHECK()`s in `preview.c`.
+- It prints `OK: 0 check failure(s)` when every check passes. It renders 34 screens and runs 88 checks.
 - `rgb2png.py` converts the raw frames. It tints the area outside the visible circle (radius 233) red and dashes the safe radius 225.
 - The preview renders 32-bit colour; the panel runs RGB565, so colours on the device may band slightly differently.
 - The device images in `docs/images/` were made with this preview.
 
 <p>
-<img src="https://raw.githubusercontent.com/Tropaion/Drill_Balancer/main/docs/images/device-overview.png" width="720" alt="UI preview renders of the level screen and settings">
+<img src="https://raw.githubusercontent.com/Tropaion/Drill_Balancer/main/docs/images/device-overview.png" width="720" alt="UI preview renders: wall view, level view, wall view with the yaw drift warning, and settings">
 </p>
 
 ## Python BLE client
@@ -159,18 +159,18 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt   # once
 
 | File | Tests |
 |---|---|
-| `test_recorder.py` | 48 |
-| `test_ble.py` | 23 |
+| `test_recorder.py` | 49 |
+| `test_ble.py` | 25 |
 | `test_power.py` | 20 |
-| `test_web.py` | 19 |
+| `test_web.py` | 25 |
 | `test_ota.py` | 12 |
-| `test_commands.py` | 9 |
-| `test_level.py` | 7 |
-| `test_config.py` | 5 |
+| `test_commands.py` | 12 |
+| `test_level.py` | 6 |
+| `test_config.py` | 6 |
 | `test_calibration.py` | 5 |
 | `test_status.py` | 5 |
 | `test_core.py` | 5 |
-| **Total** | **158** |
+| **Total** | **170** |
 
 - No Bluetooth is needed, and no network setting changes: the recorder's stream server runs on loopback TCP. The BLE wire test starts one private `dbus-daemon` and is skipped if that is missing; the touch rules test needs `node`.
 - The six tests that send the real firmware image (the four of `FirmwareImageOtaTest` and two in `test_ble.py`) are skipped unless `firmware/build/drillbalancer.bin` exists. CI runs them in a job of their own (`tools/ci/simulator_ota.sh`), which fails if one of them skips.
@@ -197,7 +197,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt   # once
 
 | File | Tests |
 |---|---|
-| `test_dbrec.py` | 44 |
+| `test_dbrec.py` | 45 |
 | `test_validate.py` | 35 |
 | `test_autodetect.py` | 32 |
 | `test_labels.py` | 22 |
@@ -207,7 +207,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt   # once
 | `test_synth.py` | 10 |
 | `test_bootstrap.py` | 8 |
 | `test_dataset.py` | 7 |
-| **Total** | **206** |
+| **Total** | **207** |
 
 - The synthetic takes (`dbdata.synth`) run the simulator's C core in process, so it must build (cmake, a C compiler, the ESP-IDF tree, as for the simulator). The tests that need it are skipped without it; the CI job fails first when the core cannot load.
 - Some tests need `git` (and `bash`) and are skipped without them.
@@ -233,7 +233,7 @@ Requirements: Android SDK platform `android-37` and build-tools 36 (`sdk.dir` in
 - **Conformance tests.** `protocol/FirmwareConformanceTest` (18 tests) parses the firmware's C headers and sources from `../firmware` and fails when a UUID, flag bit, opcode, error code, packet layout, OTA constant, image check, settings limit, default, step preset, pose label or colour in the app no longer matches. `recorder/stream/RecStreamConformanceTest` (5 tests) does the same for the stream format in `rec_stream.h`. They need the whole repository checkout.
 - **Replayed vectors.** `FakeOtaDeviceTest` replays the cases of the firmware's `test_ota_proto.c`. `WireVectorsTest` holds byte-exact vectors cross-checked against `test_ble_codec.c`, `test_ota_proto.c` and the `db_client.py` self-check. `StreamVectorsTest` decodes the firmware's golden stream field by field, with the values `dbdata.dbrec` checks. The finalizer, the auto-detector and the labels are checked against the dataset tools' fixtures in `firmware/tools/dataset/fixtures`.
 - **Never cached.** Test tasks are never taken from the build cache, and they declare the firmware sources, the golden stream, the dataset contract and the fixtures as inputs, so a change there alone re-runs them.
-- **Screenshots.** 92 reference PNGs in `app/src/test/screenshots/` (93 screenshot test methods; `DeviceScreenshotTest.voltageHasADecimalPointInAnyLocale` checks text only and writes no image), named `<fully qualified test class>.<method>.png`. They are rendered by Robolectric's native graphics on Linux at `w360dp-h780dp-xhdpi` (five long screens use a taller height). Re-record them on Linux after an intentional UI change and look at the changed images before committing.
+- **Screenshots.** 105 reference PNGs in `app/src/test/screenshots/` (106 screenshot test methods; `DeviceScreenshotTest.voltageHasADecimalPointInAnyLocale` checks text only and writes no image), named `<fully qualified test class>.<method>.png`. They are rendered by Robolectric's native graphics on Linux at `w360dp-h780dp-xhdpi` (five long screens use a taller height). Re-record them on Linux after an intentional UI change and look at the changed images before committing.
 
 ### Opt-in tests
 
