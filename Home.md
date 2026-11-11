@@ -2,10 +2,10 @@
 
 DrillBalancer is a clip-on digital level for power drills. A small round
 touch screen sits on the back of the drill and faces you. It shows how far
-the bit is off level, off a target angle, or off vertical, so you can drill
+the bit is off level or off vertical, so you can drill
 straight holes without a spirit level.
 
-![Wall, floor/ceiling, angle and settings screens](https://raw.githubusercontent.com/Tropaion/Drill_Balancer/main/docs/images/device-overview.png)
+![Level screens and the settings list](https://raw.githubusercontent.com/Tropaion/Drill_Balancer/main/docs/images/device-overview.png)
 
 *Screens rendered on a PC from the real firmware UI code (host preview), not
 photos of the device.*
@@ -25,9 +25,8 @@ marked *to be measured*.
 
 | Feature | Short description | Page |
 |---|---|---|
-| Wall mode | Elevation of the bit (above or below horizontal), plus left/right yaw after a zero | [Using the device](Using-the-Device) |
-| Floor / ceiling mode | A 2D bubble for vertical holes | [Using the device](Using-the-Device) |
-| Angle mode | Elevation against a target angle (default 45°) | [Using the device](Using-the-Device) |
+| Wall view (crosshair) | Elevation of the bit (above or below horizontal), plus left/right yaw after a zero | [Using the device](Using-the-Device) |
+| Level view (bubble) | A 2D bubble for vertical holes and for levelling a surface; the device picks the view from how the board sits | [Using the device](Using-the-Device) |
 | Tolerance colours | Green on target, amber near, white off | [Using the device](Using-the-Device) |
 | Two calibrations | Six-side sensor calibration and a mount (drill axis) calibration | [Calibration](Calibration) |
 | Auto dim, sleep and off | Dims, then deep sleep with wake-on-motion, then powers off | [Power and sleep](Power-and-Sleep) |
@@ -53,7 +52,7 @@ polarity warning there before you plug in a cell.
 
 **Using**
 - [Getting started](Getting-Started): toolchain, build, flash, first boot, app install.
-- [Using the device](Using-the-Device): screens, gestures, modes, settings.
+- [Using the device](Using-the-Device): screens, gestures, views, settings.
 - [Calibration](Calibration): sensor and mount calibration, step by step.
 - [Power and sleep](Power-and-Sleep): dim, sleep, wake-on-motion, power-off, charging.
 - [Android app](Android-App): screens, pairing, flows, troubleshooting.

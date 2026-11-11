@@ -29,6 +29,12 @@ inherits any accelerometer error. That is why the sensor comes first, and
 why **a new sensor calibration resets the mount calibration** back to the
 nominal -Z axis. The device then tells you to redo the mount calibration.
 
+The mount calibration corrects **wall holes only**. The wall view (the
+crosshair) measures along the drill axis. The level view (the bubble)
+measures the board's own face and ignores the mount calibration, so the
+device lying flat on a surface reads level. For a floor hole the device has
+to sit square on the drill.
+
 A new calibration of either kind also clears the zero (see
 [Using the device](Using-the-Device#zero)).
 

@@ -123,7 +123,7 @@ or a factory reset shows a warning with a *Bluetooth settings* button.
 
 Reading the angles, status and settings works without pairing. Every
 action that changes something needs a paired link: saving settings, the
-mode tabs, zero and clear zero, calibrations, power commands and firmware
+zero and clear zero, calibrations, power commands and firmware
 updates. The first such action opens the pairing screen; after pairing it
 runs by itself.
 
@@ -151,25 +151,27 @@ cannot remove the phone's pairing itself.
 
 ### Live
 
-<img src="https://raw.githubusercontent.com/Tropaion/Drill_Balancer/main/app/src/test/screenshots/dev.drillbalancer.ui.live.LiveScreenshotTest.wallOnTarget.png" width="240" alt="Live: wall"> <img src="https://raw.githubusercontent.com/Tropaion/Drill_Balancer/main/app/src/test/screenshots/dev.drillbalancer.ui.live.LiveScreenshotTest.floorBubbleNear.png" width="240" alt="Live: floor"> <img src="https://raw.githubusercontent.com/Tropaion/Drill_Balancer/main/app/src/test/screenshots/dev.drillbalancer.ui.live.LiveScreenshotTest.angleNear.png" width="240" alt="Live: angle">
+<img src="https://raw.githubusercontent.com/Tropaion/Drill_Balancer/main/app/src/test/screenshots/dev.drillbalancer.ui.live.LiveScreenshotTest.wallOnTarget.png" width="240" alt="Live: wall"> <img src="https://raw.githubusercontent.com/Tropaion/Drill_Balancer/main/app/src/test/screenshots/dev.drillbalancer.ui.live.LiveScreenshotTest.floorBubbleNear.png" width="240" alt="Live: level"> <img src="https://raw.githubusercontent.com/Tropaion/Drill_Balancer/main/app/src/test/screenshots/dev.drillbalancer.ui.live.LiveScreenshotTest.floorZeroDisabled.png" width="240" alt="Live: level, Zero greyed out">
 
-The same three modes as the device (see
-[Using the device](Using-the-Device#modes)), from the 10 Hz angle stream.
+The same two views as the device (see
+[Using the device](Using-the-Device#views)), from the 10 Hz angle stream.
+The device picks the view from how it sits; the app only follows it.
 
-- Segmented tabs **Wall | Floor | Angle**. A tap changes the device's mode
-  (needs pairing). The tab follows the device again once it reports the new
-  mode, or after 3 s.
-- **Zero** and **Clear zero** buttons. Clear zero is enabled only when a
-  zero is set.
+- A title, **Wall** or **Level**, shows the view in use. It is hidden until
+  the first reading has arrived. Firmware from before the one level screen
+  can still report its angle mode; the app shows that as the wall view.
+- **Zero** and **Clear zero** buttons. Zero works in the wall view only: it
+  is greyed out while the level view shows the bubble (the device would
+  refuse it with error `0x8B`). Clear zero is enabled only when a zero is
+  set.
 - Status line: "ON TARGET" (green), "NEAR" (amber) or "OFF TARGET", plus a
   *Still* dot when the device is not moving.
 - Wall: the elevation with an up/down arrow, and the yaw bar with `R x.x°`
   / `L x.x°` once yaw is valid. Hints: "No zero set. Hold the drill
   straight on the mark and tap Zero to also see left/right.", "Left/right
   needs a new zero. Tap Zero." and "Yaw drifts: tap Zero to re-zero."
-- Floor: a bubble with the green (tolerance) and amber (near) rings, the
+- Level: a bubble with the green (tolerance) and amber (near) rings, the
   tilt and "X ±a° Y ±b°".
-- Angle: "TARGET t°", the elevation and "±d° from target".
 - "NO SENSOR" with "--.-°" when the device's motion sensor is not
   answering.
 - "Waiting for the level…" before the first packet. A reading older than
@@ -184,7 +186,7 @@ All device settings, including the two the device screen has no row for
 
 | Section | Rows |
 |---|---|
-| Level | Tolerance (green), Near band (amber), Target angle, Mode at start, Yaw drift warning after |
+| Level | Tolerance (green), Near band (amber), Yaw drift warning after |
 | Display and power | Brightness, Dimmed brightness, Dim after, Sleep after, Power off after sleep |
 | Connection | Bluetooth ("Lets this app connect.") |
 | Calibration (read-only) | Sensor and Mount: Calibrated / Not calibrated; Settings version |
@@ -291,6 +293,12 @@ connection drops before FINISH, the device stops the update and the app
 fails at once ("The connection dropped during the transfer…"); start it
 again after the app has reconnected. Protocol,
 checks and rollback: [Firmware update (OTA)](Firmware-Update-OTA).
+
+**Update order for the one-level-screen firmware.** Install the new app
+first, then update the firmware over the air from it. An older app can't
+connect to the new firmware: it requires the `mode` and `target` settings,
+which the firmware no longer sends. The new app works with the old firmware
+until it is updated.
 
 ### Training data
 

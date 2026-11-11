@@ -50,10 +50,12 @@ What a recording holds:
 | `meta.json` | ids and versions, IMU profile, audio settings, sync fit, gaps, level settings, your session labels, the review status, sha256 and size of every data file |
 | `events.json` | the labels (events, spans, holes); labels live only here |
 | `imu.csv.gz` | raw int16 accelerometer and gyroscope counts, 448.4 Hz, with gap flags |
-| `level.csv.gz` | the device's 10 Hz level readings, with the zero in effect |
+| `level.csv.gz` | the device's 10 Hz level readings, with the zero in effect. Its `mode` column is the view in use row by row: 0 wall (crosshair), 1 level (bubble) |
 | `audio.flac` | 16 kHz, 16-bit, Mic 1 and Mic 2 |
 | `audio_sync.csv` | the audio's timing on the device clock |
 | `device_events.csv` | the device's own events (touches, vibration detector, profile), optional |
+
+In `meta.json`, `level.mode` is the view of the first level row and `level.target_deg` is 0: the device has one level screen and no target angle any more. The schema is unchanged, so older recordings still validate. In the level view the off angle (`deviation`) is the tilt of the board's face, which equals the drill's tilt when the device sits square on the drill.
 
 The full format is in `firmware/tools/dataset/README.md`.
 
@@ -175,10 +177,10 @@ at 15 % or more (or USB power).
    drill has stopped. One take per hole works best. Start as many takes as
    you like, then *Finish session*.
 
-On the device, a red **REC** pill sits where the mode title is: "REC ready"
+On the device, a red **REC** pill sits where the view title is: "REC ready"
 between takes, "REC mm:ss" during a take. During a take the screen does not
 react to touches (each touch is written into the recording instead), so a
-stray touch cannot zero or switch the mode. **Hold the pill for 2 s** to
+stray touch cannot zero. **Hold the pill for 2 s** to
 stop the take on the device itself. While a session is open the device
 dims as usual but does not go to sleep, and a calibration or a firmware
 update is refused; see [Using the device](Using-the-Device#recording-training-data).

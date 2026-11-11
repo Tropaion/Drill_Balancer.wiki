@@ -51,12 +51,13 @@ horizontal. It also needs a new zero after the sensor restarted.
 
 **Why did my zero disappear?**
 The zero is kept in memory only. It is cleared by a reboot or a wake from
-deep sleep, by switching between floor/ceiling and wall/angle mode, by a new
-calibration, by *Clear zero* and by a factory reset. See
-[Using the device](Using-the-Device#zero).
+deep sleep, by a new
+calibration, by *Clear zero* and by a factory reset. A trip to the bubble view
+does not clear it. See [Using the device](Using-the-Device#zero).
 
-**Which mode for a ceiling hole?**
-Floor / ceiling mode. The bubble moves towards the higher side for both.
+**Which view for a ceiling hole?**
+The device picks it: with the bit within 35° of vertical, up or down, it
+shows the bubble (title LEVEL), which moves towards the higher side for both.
 
 ## Power and battery
 
@@ -123,7 +124,7 @@ documented in [BLE protocol](BLE-Protocol), so another client could be
 written. On a PC you can use `firmware/tools/ble/db_client.py`.
 
 **Do I need the app?**
-No. Everything for daily use is on the device: modes, zero, the main
+No. Everything for daily use is on the device: the views, zero, the main
 settings and both calibrations. Two settings are app-only (or
 `db_client.py`): *Dimmed brightness* and *Yaw drift warning after*.
 Firmware updates over the air also need the app or `db_client.py`; the
@@ -131,7 +132,7 @@ alternative is USB. Recording [training data](Training-Data) needs the
 app.
 
 **Why does the app ask me to pair?**
-Reading is open, but every change (settings, mode, zero, calibration,
+Reading is open, but every change (settings, zero, calibration,
 commands, firmware update) needs a link paired with the 6-digit passkey
 shown on the device. See [Android app](Android-App#pairing).
 
@@ -166,7 +167,7 @@ silences the sound outside the motor's runs before the upload. See
 
 **Why does the device ignore my touches?**
 A take is being recorded (the pill reads "REC mm:ss"). Each touch is
-written into the recording instead of zeroing or switching the mode. Hold
+written into the recording instead of zeroing. Hold
 the REC pill for 2 s to stop the take on the device. See
 [Using the device](Using-the-Device#recording-training-data).
 

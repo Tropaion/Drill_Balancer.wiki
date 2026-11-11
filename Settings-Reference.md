@@ -18,8 +18,6 @@ The firmware is the source of truth: `firmware/components/settings/include/setti
 |---|---|---|---|---|---|---|
 | `tol` | Tolerance: deviation at or below this is **green** (on target) | float, ° | 0.5 | 0.05 .. 5 | Tolerance (green) | Tolerance (green) |
 | `near` | Near band: deviation at or below this is **amber** | float, ° | 2.0 | `tol` .. 20 | Near band (amber) | Near band (amber) |
-| `target` | Elevation target in angle mode | float, ° | 45 | -90 .. 90 | Target angle | Target angle |
-| `mode` | Level mode: `"wall"`, `"floor"` or `"angle"` | string | `"wall"` | one of the three | changed by swipe | Mode at start |
 | `bright` | Screen brightness while active | int, % | 100 | 10 .. 100 | Brightness | Brightness |
 | `dim_bright` | Screen brightness while dimmed | int, % | 20 | 1 .. `bright` | (none) | Dimmed brightness |
 | `dim_s` | Idle time before the screen dims | int, s | 30 | 5 .. 600 | Dim after | Dim after |
@@ -34,13 +32,13 @@ All ranges are inclusive.
 Notes on single keys:
 
 - **`tol` and `near`** decide the colour of the reading. With deviation `e`: `|e| <= tol` is ON_TARGET (green), `|e| <= near` is NEAR (amber), anything else is OFF (white). See [Using the device](Using-the-Device). A [training-data](Training-Data) recording stores the settings of its take's start (`meta.json` `level`); its `off_angle` tag is set when the median deviation while drilling is above that `tol`.
-- **`mode`** is the current level mode. It is stored, so the device starts in the mode it was last in. A swipe on the device, a mode tab in the app and the BLE `SET_MODE` command all store it. A mode change takes effect once it is stored.
+- **No `mode` and no `target`.** The device picks the view (wall or level) from how the board sits, and there is no target angle. A config read has neither key. An older app that still writes them is accepted: the keys are ignored. The stored settings keep two unused fields for them, so an automatic rollback to older firmware keeps the settings and both calibrations.
 - **`dim_bright`** and **`stale_s`** have no stepper on the device's own settings screen. Change them from the app or another BLE client.
 - **`sleep_s`** is the idle time *from the last activity*, not from the moment the screen dimmed. What counts as activity and what blocks sleep (among others an open training-data recording session) is on [Power and sleep](Power-and-Sleep#what-blocks-deep-sleep).
 - **`off_min`** arms a timer when the device enters deep sleep. When it fires, the device wakes only to power off. With 0 there is no timer and the device stays in deep sleep until it is moved.
 - **`ble` = false** shuts Bluetooth down. Saving it from the app ends the connection; you can switch Bluetooth on again only on the device itself (its settings screen, or a factory reset there). During a recording session that is a Bluetooth drop: the take goes on, and the device ends it and the session after 2 minutes without the app ([BLE protocol](BLE-Protocol#recorder)).
-- **`dot_inv`** only changes how the device draws its crosshair: on wall and angle the dot then shows which way to move the drill instead of where the bit points, and the bubble on floor / ceiling moves to the lower side. Firmware before it ignores the key; an app reading such firmware treats it as `false`.
-- **`stale_s`**: yaw comes from the gyro alone and drifts. After this time the device shows the yaw in amber with "re-zero" (wall and angle mode), and sets the `YAW_STALE` flag in the angle packet.
+- **`dot_inv`** only changes how the device draws its crosshair: in the wall view the dot then shows which way to move the drill instead of where the bit points, and the bubble in the level view moves to the lower side. Firmware before it ignores the key; an app reading such firmware treats it as `false`.
+- **`stale_s`**: yaw comes from the gyro alone and drifts. After this time the device shows the yaw in amber with "re-zero" (wall view), and sets the `YAW_STALE` flag in the angle packet.
 
 ## Cross-field rules
 
@@ -74,7 +72,7 @@ The calibration values themselves (drill axis vector, accelerometer bias and sca
 With factory defaults, a config read returns this compact JSON (no whitespace):
 
 ```json
-{"tol":0.5,"near":2,"target":45,"mode":"wall","bright":100,"dim_bright":20,"dim_s":30,"sleep_s":120,"off_min":60,"ble":true,"stale_s":60,"dot_inv":false,"cal":{"mount":false,"accel":false},"ver":1}
+{"tol":0.5,"near":2,"bright":100,"dim_bright":20,"dim_s":30,"sleep_s":120,"off_min":60,"ble":true,"stale_s":60,"dot_inv":false,"cal":{"mount":false,"accel":false},"ver":1}
 ```
 
 Floats are written as the shortest of `%.6g` and `%.9g` that reads back as the same float, so `0.5` stays `0.5` and still round-trips exactly. The app writes floats as the shortest decimal (up to 9 significant digits, no exponent) that reads back as the same float (`formatFloat()` in `DeviceSettings.kt`).
@@ -84,13 +82,12 @@ Floats are written as the shortest of `%.6g` and `%.9g` that reads back as the s
 Writes to the `config` characteristic follow these rules (`settings_apply_json()`):
 
 - **Partial update.** Every key is optional. Only the keys present change. A write is applied onto the *stored* settings, so it never overwrites a field changed on the device in the meantime.
-- **Unknown keys are ignored**, including `cal` and `ver`.
+- **Unknown keys are ignored**, including `cal`, `ver` and the removed `mode` and `target`.
 - **All or nothing.** The write is applied to a copy. If any key fails, nothing changes.
 - **Types:**
   - float keys take any JSON number;
   - int keys take a whole JSON number (`30`, also `30.0`), but `30.5` is a type error;
   - `ble` takes `true` or `false` only (not `0`/`1`);
-  - `mode` takes one of the three strings; another string is a range error, a non-string a type error.
 - Integers are range-checked before they are narrowed, so `356` for an 8-bit field cannot wrap to a valid `100`.
 - The object may be followed by whitespace or a NUL byte, nothing else.
 - The write buffer on the device is 512 bytes. The full JSON is up to 384 bytes (`SETTINGS_JSON_MAX`), which is longer than one ATT packet at the default MTU, so clients use a long read (and a long write for big updates). See [BLE protocol](BLE-Protocol#config-characteristic).
@@ -112,13 +109,12 @@ A write is answered only after the change is stored.
 
 ## Steppers
 
-The device screen and the app step through the same grids, so a value set in one place is reachable in the other. The app also accepts a typed value in range through its entry dialog (tap the value). The dialog rounds `tol` and `near` to 0.01° and `target` to 0.1°, the precision the screens show. The app's dialog accepts both `0,5` and `0.5`.
+The device screen and the app step through the same grids, so a value set in one place is reachable in the other. The app also accepts a typed value in range through its entry dialog (tap the value). The dialog rounds `tol` and `near` to 0.01°, the precision the screens show. The app's dialog accepts both `0,5` and `0.5`.
 
 | Key | Step (device and app) |
 |---|---|
 | `tol` | 0.05° below 1°, 0.25° from 1° up |
 | `near` | 0.25° up to 5°, 1° above |
-| `target` | 1° |
 | `bright` | 10 % |
 | `dim_bright` | 5 % (app only) |
 | `dim_s` | presets 5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 300, 600 s |
@@ -140,21 +136,21 @@ On the device, a long press on a stepper repeats. A change is saved 1 s after th
 
 Every stored change posts a "settings changed" command. The control task then reloads, in one go:
 
-- the level configuration (tolerance, near band, target, drill axis, yaw stale time) and the mode;
+- the level configuration (tolerance, near band, drill axis, yaw stale time);
 - the accelerometer calibration;
 - the power timeouts (`dim_s`, `sleep_s`, `off_min`);
 - the brightness;
 - Bluetooth on/off.
 
-Some changes clear the zero: a mode change between floor and wall/angle, a new drill axis (mount calibration) and a new sensor calibration. Wall and angle mode share their zero. See [Using the device](Using-the-Device) and [Architecture](Architecture#zero).
+Some changes clear the zero: a new drill axis (mount calibration) and a new sensor calibration. A trip to the bubble view does not. See [Using the device](Using-the-Device) and [Architecture](Architecture#zero).
 
 ## Storage
 
 - Settings are stored in NVS, namespace `db`, key `settings`, as one blob: `u16 version`, `u16 size`, the settings struct, and a CRC32.
 - At boot the device uses defaults if the blob is missing, unreadable, of another version or size, fails the CRC, or fails validation. The log says which.
 - If NVS itself is unusable (no free pages, or a newer NVS format), it is erased. That also deletes the BLE bonds, so phones have to pair again.
-- Every writer (BLE config write, the device settings screen, a mode change, calibration results, factory reset) goes through one read-modify-write under a mutex. It stores only a result that differs from the current settings.
-- The **zero is not a setting.** It lives in RAM only, so a reboot or a wake from deep sleep loses it. The mode survives.
+- Every writer (BLE config write, the device settings screen, calibration results, factory reset) goes through one read-modify-write under a mutex. It stores only a result that differs from the current settings.
+- The **zero is not a setting.** It lives in RAM only, so a reboot or a wake from deep sleep loses it.
 
 ## Factory reset
 
@@ -173,7 +169,7 @@ With the Python client, from `firmware/tools/ble` (see [Development and testing]
 
 ```sh
 ./db_client.py get-config
-./db_client.py set-config tol=0.2 near=1.5 mode=floor ble=true
+./db_client.py set-config tol=0.2 near=1.5 ble=true
 ```
 
 `set-config` turns `true`/`on`/`yes` and `false`/`off`/`no` into booleans, numbers into numbers, and anything else into a string.

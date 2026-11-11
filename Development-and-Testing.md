@@ -76,7 +76,7 @@ ctest --test-dir build-test-all --output-on-failure
 |---|---|---|---|
 | `test_level_math` | `test_host/test_level_math.c` | `level/level_math.c` | 7 |
 | `test_fusion` | `test_host/test_fusion.c` | `level/fusion.c` (Mahony) | 9 |
-| `test_level` | `test_host/test_level.c` | `level/level.c` (modes, zero, target, mount calibration) | 37 |
+| `test_level` | `test_host/test_level.c` | `level/level.c` (view choice, zero, mount calibration) | 37 |
 | `test_accel_cal` | `test_host/test_accel_cal.c` | `level/accel_cal.c` (six-position sensor calibration) | 24 |
 | `test_vibration` | `test_host/test_vibration.c` | `level/vibration.c` (running-motor detector) | 15 |
 | `test_turn` | `test_host/test_turn.c` | `level/turn.c` (turn detector: handling vs. motor vibration) | 11 |
@@ -100,7 +100,7 @@ Not host-tested (device-only glue): `settings_store.c` (NVS), `ota_update.c` (`e
 
 ### UI preview
 
-`test_host/ui_preview` compiles the real UI sources against LVGL on the host, renders every screen to a PNG, and runs touch and flow checks: tap, swipe, long press, wake taps on a dimmed screen, the settings debounce, the calibration flows, the REC pill (touches during a take, the 2 s hold that stops it) and the calibration refused while a session has the device.
+`test_host/ui_preview` compiles the real UI sources against LVGL on the host, renders every screen to a PNG, and runs touch and flow checks: tap, long press, wake taps on a dimmed screen, the settings debounce, the calibration flows, the REC pill (touches during a take, the 2 s hold that stops it) and the calibration refused while a session has the device.
 
 ```sh
 cmake --build build-test-all --target ui_preview_png   # writes test_host/ui_preview/out/*.png
@@ -113,7 +113,7 @@ cmake --build build-test-all --target ui_preview_png   # writes test_host/ui_pre
 - The device images in `docs/images/` were made with this preview.
 
 <p>
-<img src="https://raw.githubusercontent.com/Tropaion/Drill_Balancer/main/docs/images/device-overview.png" width="720" alt="UI preview renders: wall, floor, angle and settings">
+<img src="https://raw.githubusercontent.com/Tropaion/Drill_Balancer/main/docs/images/device-overview.png" width="720" alt="UI preview renders of the level screen and settings">
 </p>
 
 ## Python BLE client
@@ -138,9 +138,8 @@ pip install -r requirements.txt
 ./db_client.py stream                           # angle (10 Hz) and status
 ./db_client.py stream --status-only -d 30
 ./db_client.py get-config
-./db_client.py set-config tol=0.2 near=1.5 mode=floor ble=true
+./db_client.py set-config tol=0.2 near=1.5 ble=true
 ./db_client.py cmd zero
-./db_client.py cmd set-mode angle
 ./db_client.py cmd accel-cal-start              # turn the device face by face, then accel-cal-finish
 ./db_client.py cmd factory-reset --yes
 ./db_client.py ota ../../build/drillbalancer.bin

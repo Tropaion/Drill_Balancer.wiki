@@ -88,14 +88,14 @@ Notified on `angle` every 100 ms (10 Hz) while a client is subscribed. Paused du
 | Offset | Type | Field | Meaning |
 |---|---|---|---|
 | 0 | u8 | version | 1 |
-| 1 | u8 | mode | 0 wall, 1 floor, 2 angle |
+| 1 | u8 | mode | the view in use: 0 wall (crosshair), 1 level (bubble). 2 was the old angle mode; the firmware never sends it now, and a client that reads it from older firmware can show the wall view |
 | 2 | u8 | flags | see below |
 | 3 | u8 | seq | +1 per notification, wraps |
 | 4 | i16 | elevation | bit above horizontal is positive; relative to the zero once one is set |
 | 6 | i16 | yaw | turned right since the zero is positive |
 | 8 | i16 | bubble_x | tilt from vertical along the screen X axis |
 | 10 | i16 | bubble_y | tilt from vertical along the screen Y axis |
-| 12 | i16 | deviation | the error the current mode judges against the tolerance |
+| 12 | i16 | deviation | the error the current view judges against the tolerance |
 
 Python: `struct.unpack("<BBBBhhhhh", data)`.
 
@@ -107,19 +107,18 @@ Flags:
 | 1 | NEAR | `tol < |deviation| <= near` |
 | 2 | YAW_VALID | a zero is set with a valid heading, and the bit is within 60° of horizontal |
 | 3 | YAW_STALE | more than `stale_s` has passed since the zero |
-| 4 | ZERO_SET | a zero is set (any mode, also with the bit vertical) |
+| 4 | ZERO_SET | a zero is set (either view, also with the bit vertical) |
 | 5 | STILL | the fusion filter sees the device as still |
 | 6 | IMU_OK | the reading is valid and fresh |
 
 Without `IMU_OK`, only `ZERO_SET` may be set and the angles mean nothing. The device sends a reading older than 500 ms without `IMU_OK`, so a client never shows a frozen value as valid.
 
-What `deviation` holds per mode:
+The device picks the view from how the board sits: the bubble while the bit is within 35° of vertical, the crosshair while it is more than 55° from vertical, and in between the view it had. A client does not choose it. What `deviation` holds per view:
 
-| Mode | deviation |
+| View (`mode`) | deviation |
 |---|---|
-| wall | elevation (target 0°) |
-| floor | `hypot(bubble_x, bubble_y)` |
-| angle | elevation minus `target` |
+| wall (0) | elevation (target 0°) |
+| level (1) | `hypot(bubble_x, bubble_y)`, the tilt of the board's own face |
 
 The math is on [Architecture](Architecture#angle-math).
 
@@ -188,9 +187,9 @@ Write to `command`: one opcode byte, then the arguments. Paired link only.
 
 | Opcode | Name | Args | Effect |
 |---|---|---|---|
-| `0x01` | ZERO | | Zero on the current orientation |
+| `0x01` | ZERO | | Zero on the current orientation. Refused with `0x8B` (NO_ZERO) while the level shows the bubble: only the wall view zeroes |
 | `0x02` | CLEAR_ZERO | | Clear the zero |
-| `0x03` | SET_MODE | u8 mode (0 wall, 1 floor, 2 angle) | Change and store the mode; 3 or more gives `0x85` |
+| `0x03` | (reserved) | | Was SET_MODE. Removed: a write gets `0x84` |
 | `0x10` | MOUNT_CAL_START | | Start the mount calibration |
 | `0x11` | MOUNT_CAL_FINISH | | Solve and store it |
 | `0x12` | ACCEL_CAL_START | | Start the sensor calibration |
@@ -206,9 +205,8 @@ Write to `command`: one opcode byte, then the arguments. Paired link only.
 - `MOUNT_CAL_START` and `ACCEL_CAL_START` also give `0x86` while a recording session is open or an OTA update runs (OTA, a calibration and a session exclude each other): end that first.
 - A calibration started over BLE is cancelled when that client's link drops. Any calibration is cancelled after `sleep_s` + 5 minutes without activity.
 - `SLEEP`, `POWER_OFF`, `REBOOT` and `FACTORY_RESET` end the link. The link may close before the write's answer arrives; the app counts such an expected drop as success.
-- `SET_MODE` is stored in the settings, but the config characteristic is not notified, so re-read it if you show the mode from there.
 
-The `db_client.py cmd` names are: `zero`, `clear-zero`, `set-mode`, `mount-cal-start`, `mount-cal-finish`, `accel-cal-start`, `accel-cal-finish`, `cal-cancel`, `sleep`, `power-off`, `reboot`, `factory-reset` (needs `--yes`).
+The `db_client.py cmd` names are: `zero`, `clear-zero`, `mount-cal-start`, `mount-cal-finish`, `accel-cal-start`, `accel-cal-finish`, `cal-cancel`, `sleep`, `power-off`, `reboot`, `factory-reset` (needs `--yes`).
 
 ## ATT error codes
 
@@ -223,16 +221,17 @@ The `db_client.py cmd` names are: `zero`, `clear-zero`, `set-mode`, `mount-cal-s
 | `0x82` | JSON_RANGE | config | A value or combination is out of range |
 | `0x83` | STORE | config | Saving to flash failed; nothing changed |
 | `0x84` | UNKNOWN_CMD | command | Unknown opcode (the firmware may be older than the client) |
-| `0x85` | BAD_ARG | command | Bad mode, or FACTORY_RESET without `0xA5` |
+| `0x85` | BAD_ARG | command | FACTORY_RESET without `0xA5` |
 | `0x86` | BUSY | command | Command queue full, try again; a calibration start while a recording session or an OTA update has the device |
 | `0x87` | UNAVAILABLE | ota_ctrl, ota_data | OTA not available (its init failed) |
 | `0x88` | REC_STATE | rec_ctrl | Not in this recorder state, or an OTA update or a calibration runs |
 | `0x89` | REC_RADIO | rec_ctrl OPEN | The stream buffer could not be allocated |
 | `0x8A` | REC_BATTERY | rec_ctrl TAKE_START | Battery below 15 % without USB |
+| `0x8B` | NO_ZERO | command | ZERO while the level shows the bubble |
 
 rec_ctrl also answers `0x84` (unknown op), `0x85` (an argument out of range, a MARK text with control characters or broken UTF-8) and `0x86` (the recorder did not take it in time; it is then not carried out, not even later). The answer normally comes within milliseconds: the soft-AP comes up and goes down in the background, rec_state says when.
 
-Note for Android clients: Android's `GATT_*` constants for `0x80..0x8A` have other meanings (`0x88..0x8A` are GATT_PENDING, GATT_AUTH_FAIL and GATT_MORE). The app trusts `0x80..0x83` only on config writes, `0x84..0x86` only on commands, `0x87` only on OTA, and maps `0x88..0x8A` on rec_ctrl writes before any rule for its own stack's codes.
+Note for Android clients: Android's `GATT_*` constants for `0x80..0x8B` have other meanings (`0x88..0x8B` are GATT_PENDING, GATT_AUTH_FAIL, GATT_MORE and GATT_INVALID_CFG). The app trusts `0x80..0x83` only on config writes, `0x84..0x86` and `0x8B` only on commands, `0x87` only on OTA, and maps `0x88..0x8A` on rec_ctrl writes before any rule for its own stack's codes.
 
 ## Recorder
 

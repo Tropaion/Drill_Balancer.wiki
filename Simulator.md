@@ -104,7 +104,7 @@ Open <http://127.0.0.1:8765>.
 
 **Left: the screen.** A live copy of the round 466×466 screen, drawn from the firmware's state the way `components/ui` draws it:
 
-- the wall, floor and angle views, with green, amber and white from the same status flags;
+- the wall view (title WALL) and the bubble (title LEVEL), with green, amber and white from the same status flags;
 - the yaw bar, the battery, charging and BLE icons;
 - the low-battery banner and the ZERO toast;
 - the calibration guides;
@@ -116,8 +116,7 @@ Mouse or touch input on the copy follows the firmware's rules:
 
 | Gesture | Action |
 |---|---|
-| Hold 1 s | zero |
-| Swipe left / right | next / previous mode |
+| Hold 1 s | zero (wall view only) |
 | Tap | nothing |
 
 As on the device, a press that wakes a dimmed screen does nothing else, and the passkey and OTA overlays swallow touches. During a take the REC pill takes touches only while it reads "REC mm:ss" (held 2 s it stops the take, and that press opens no settings); every touch during a take becomes an EVENT TOUCH in the stream. As "REC ready" it is a label, and a tap goes to what lies under it. The press rules are in `dbsim/web/touch.js`. On the settings screen the list scrolls, and the action buttons work (*Calibrate mount*, *Calibrate sensor*, *Clear zero*, *Factory reset*, *Back*). The steppers only show the current values; change settings from the app.
@@ -126,7 +125,7 @@ As on the device, a press that wakes a dimmed screen does nothing else, and the 
 
 | Group | Controls |
 |---|---|
-| Orientation | Sliders and number boxes for elevation (-90..90°), yaw and roll about the bit. Presets: wall 0°, floor (bit down), ceiling (bit up), 45°. |
+| Orientation | Sliders and number boxes for elevation (-90..90°), yaw and roll about the bit. Presets: wall 0°, floor (bit down), ceiling (bit up), 45°. The view on the screen copy follows this pose, as on the device: the bubble from 55° elevation, the crosshair below 35°, the current view in between. |
 | Drill | *Drill running* vibration toggle with intensity, and a *detected* / *quiet* pill showing what the firmware's vibration detector reads; noise level. From about 0.06 g the detector reads the drill as running (about 1.5 s after the toggle), and it counts as activity for up to 3 min after the last touch or movement, as on the board. Its gyro noise is no turn (the firmware's turn detector low-passes the gyro), while moving the drill counts, also with the drill running or right after switching it off. |
 | Calibration helpers | The six table poses (they light up as the sensor calibration captures them); *roll in hole* for the mount calibration; mount offset; accelerometer bias and scale errors; the corrections the firmware found |
 | Power | Battery % and the USB, charging and charge-done toggles; the BOOT button (settings); PWR key (short press = sleep, hold = off; ignored for 2 s after a boot); *motion nudge* (wakes the device from deep sleep) |
@@ -259,7 +258,7 @@ The pull ends with the take's END. In `firmware/tools/dataset`, `python -m dbdat
 
 | To test | Do this |
 |---|---|
-| Colours and status | Move elevation across `tol` and `near`; switch modes; use the presets |
+| Colours and status | Move elevation across `tol` and `near`; use the presets (the wall and floor presets switch the view) |
 | Yaw and its stale warning | Zero, change yaw, wait past `stale_s` (default 60 s) |
 | Sensor calibration | Start it, then click the six table poses (`face`) |
 | Mount calibration | Set a mount offset, start, switch on *roll in hole*, finish; check the correction found |

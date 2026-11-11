@@ -109,7 +109,7 @@ QMI8658 6DOF 448.4 Hz, +-4 g, +-2048 dps, profile LEVEL, FIFO stream
 boot done (cold start)
 ```
 
-On screen you should see the **WALL** level screen (the default mode), the
+On screen you should see the level screen (**WALL** with the bit horizontal, **LEVEL** with it vertical), the
 status ring and the battery area at the bottom. Without a battery the
 battery icon stays hidden.
 

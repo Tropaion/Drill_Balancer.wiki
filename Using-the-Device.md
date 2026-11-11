@@ -10,20 +10,28 @@ the phone side see [Android app](Android-App).
 
 ## The level screen at a glance
 
-![Wall mode, on target](https://raw.githubusercontent.com/Tropaion/Drill_Balancer/main/docs/images/device-wall.png)
+There is one level screen. It picks what it shows from how the board sits:
+the **bubble** (title `LEVEL`) while the bit is within 35° of vertical, the
+**crosshair** (title `WALL`) while it is more than 55° from vertical. In
+between, the view stays as it is, so it does not flicker while you hold the
+drill near 45°. At start-up it takes the nearer of the two. The view uses the
+drill axis's angle to vertical, which comes from gravity alone: it needs no
+zero and does not drift. With no fresh sensor reading the view stays.
+
+![Wall view, on target](https://raw.githubusercontent.com/Tropaion/Drill_Balancer/main/docs/images/device-wall.png)
 
 | Element | Where | Meaning |
 |---|---|---|
-| Title | Top | The mode: `WALL`, `FLOOR / CEILING` or `ANGLE` |
+| Title | Top | The view: `WALL` (crosshair) or `LEVEL` (bubble) |
 | Status ring | Around the edge, a 270° arc open at the bottom | Full at 0° deviation, empty at 3 x the near band. Coloured by status. |
-| Crosshair | Centre | The dot shows where you are off (mirrored with the *Invert dot* setting). Wall and angle: where the bit points (above the centre = too high, right = turned right since the zero). Floor / ceiling: a bubble. Steer the dot into the green ring. |
-| Number | Below the crosshair | How far off: the elevation error (wall, angle) with an up or down arrow, or the total tilt (floor / ceiling) |
-| Second line | Below the number | Wall: the yaw, or how to get it. Angle: the current angle |
+| Crosshair | Centre | The dot shows where you are off (mirrored with the *Invert dot* setting). Wall: where the bit points (above the centre = too high, right = turned right since the zero). Level: a bubble. Steer the dot into the green ring. |
+| Number | Below the crosshair | How far off: the elevation error (wall) with an up or down arrow, or the total tilt (level) |
+| Second line | Below the number | Wall: the yaw, or how to get it. Level: nothing |
 | Status bar | Bottom | Battery icon and percent, charge bolt, Bluetooth icon |
 
 ### Colours
 
-Each mode has one deviation value. Its size decides the colour:
+Each view has one deviation value. Its size decides the colour:
 
 | Colour | Status | Rule | Default |
 |---|---|---|---|
@@ -47,9 +55,8 @@ app). See [Settings reference](Settings-Reference).
 
 | Gesture | On the level screen | Elsewhere |
 |---|---|---|
-| Hold 1 s without moving | Zero the reading (a green **ZERO** toast shows for 0.7 s, while you still hold) | |
-| Swipe left | Next mode: wall -> floor/ceiling -> angle -> wall | |
-| Swipe right | Previous mode | Settings: back to the level screen |
+| Hold 1 s without moving | Zero the reading in the wall view (a green **ZERO** toast shows for 0.7 s, while you still hold). Nothing in the level view. | |
+| Swipe left / right | Nothing | Settings: swipe right goes back to the level screen |
 | Tap | Nothing | Buttons |
 | BOOT button | Open the settings | Settings: back to the level screen |
 
@@ -59,23 +66,21 @@ Details:
   swipe never zeroes.
 - The hold is a deliberate 1 s, and a plain tap does nothing, because you
   touch the screen while handling the drill.
-- The hold does nothing while the sensor is not working (**NO SENSOR**) or
-  during a take.
+- The hold does nothing while the sensor is not working (**NO SENSOR**),
+  during a take, or while the level view shows the bubble.
 - BOOT does nothing on the calibration guides, on the pairing and update
   overlays, on the factory reset question and during a take. It does not
   wake the device from deep sleep.
 - **A touch on a dimmed screen only wakes it.** The touch is dropped before
   any button sees it, on every screen. Touch again to act.
-- A mode change is stored in the settings, so the device starts in the last
-  mode after a reboot or a wake from sleep.
 - **During a training-data take, touches do nothing** except on the REC
   pill (see [below](#recording-training-data)).
 
-## Modes
+## Views
 
-### Wall: horizontal holes
+### Wall (the crosshair): horizontal holes
 
-![Wall mode, near, charging](https://raw.githubusercontent.com/Tropaion/Drill_Balancer/main/docs/images/device-wall-near-charging.png)
+![Wall view, near, charging](https://raw.githubusercontent.com/Tropaion/Drill_Balancer/main/docs/images/device-wall-near-charging.png)
 
 - The **dot** is where the bit points: above the centre when it points too
   high, below when too low, right of the centre when it has turned right
@@ -97,45 +102,43 @@ Details:
 setting (default 60 s) has passed since the zero, the yaw turns amber
 and adds **"re-zero"**. Hold the screen to zero again.
 
-![Wall mode with the yaw drift warning](https://raw.githubusercontent.com/Tropaion/Drill_Balancer/main/docs/images/device-wall-yaw-stale.png)
+![Wall view with the yaw drift warning](https://raw.githubusercontent.com/Tropaion/Drill_Balancer/main/docs/images/device-wall-yaw-stale.png)
 
-### Floor / ceiling: vertical holes
+### Level (the bubble): vertical holes and flat surfaces
 
-<img src="https://raw.githubusercontent.com/Tropaion/Drill_Balancer/main/docs/images/device-floor.png" width="240" alt="Floor mode on target"> <img src="https://raw.githubusercontent.com/Tropaion/Drill_Balancer/main/docs/images/device-floor-off.png" width="240" alt="Floor mode, bubble at the rim">
+<img src="https://raw.githubusercontent.com/Tropaion/Drill_Balancer/main/docs/images/device-floor.png" width="240" alt="Level view on target"> <img src="https://raw.githubusercontent.com/Tropaion/Drill_Balancer/main/docs/images/device-floor-off.png" width="240" alt="Level view, bubble at the rim">
 
 - The same crosshair, but here the dot is a bubble: it moves towards the
   higher side, like a real bubble level, for floor and ceiling holes alike.
+  You can also take the device off the drill and lay it flat on a surface:
+  the bubble centres when the surface is level.
+- The bubble measures the board's own face, **not** the mount calibration.
+  Lying flat on a level surface reads level whatever the mount calibration
+  says. The consequence: for a floor hole the device has to sit square on the
+  drill, because the mount calibration corrects wall holes only.
 - The amber ring is the near band, at a third of the view radius. The green
   ring is the tolerance, scaled to match. The view's edge is 3 x the near
-  band. This holds for every mode.
+  band. This holds for both views.
 - When the tilt is larger than the view, the dot stays pinned to the rim
-  (in every mode).
-- The number below is the total tilt from vertical.
+  (in both views).
+- The number below is the total tilt of the board's face from level.
 - The direction of the bubble on the real board is a bring-up check.
-
-### Angle: holes at a set angle
-
-![Angle mode, near the target](https://raw.githubusercontent.com/Tropaion/Drill_Balancer/main/docs/images/device-angle.png)
-
-- The title shows the target angle, `ANGLE xx.x°` (default 45°, range -90°
-  to +90°; positive is above horizontal).
-- The dot and the number work as on the wall, against the target: the dot
-  is above the centre and the arrow points up when the bit points higher
-  than the target. After a zero, the dot also shows left/right.
-- Below, `now xx.x°` is the current elevation, after the yaw (`L x.x°` /
-  `R x.x°`) once you have zeroed.
-- Set the target on the device (*Target angle*) or in the app.
 
 ## Zero
 
-Hold the level screen for 1 s to zero. From then on, elevation, bubble and yaw read
-relative to that moment. Use it to match an existing hole or a reference
-surface, and to start the yaw reading.
+Hold the level screen for 1 s in the wall view to zero. From then on, the
+elevation and the yaw read relative to that moment. Use it to match an
+existing hole or a reference surface, and to start the yaw reading. In the
+level view there is no zero: the hold does nothing, the BLE zero command is
+refused (error 0x8B) and the app's *Zero* button is greyed out. The bubble
+always shows the board's absolute tilt.
+
+A zero survives a trip to the bubble view, for example when you lay the drill
+down to change the bit. It applies again when the crosshair returns. The
+yaw drift warning still counts from the zero.
 
 The zero is cleared by:
 
-- switching between floor/ceiling and wall or angle mode (wall and angle
-  share their zero);
 - a new mount calibration (new drill axis);
 - a new sensor calibration;
 - *Clear zero* in the settings or the app, and a factory reset.
@@ -152,7 +155,7 @@ without a zero.
 | Pairing passkey | A phone or PC is pairing: 6 digits and "Enter this code on your phone" | [render](https://raw.githubusercontent.com/Tropaion/Drill_Balancer/main/docs/images/device-passkey.png) |
 | OTA progress | A firmware update is running: "Updating", percent, "Do not switch off" | [render](https://raw.githubusercontent.com/Tropaion/Drill_Balancer/main/docs/images/device-ota.png) |
 | ZERO toast | After the hold to zero | [render](https://raw.githubusercontent.com/Tropaion/Drill_Balancer/main/docs/images/device-zero.png) |
-| **REC** pill | A training-data recording session is open: red pill where the mode title is, "REC ready" between takes, "REC mm:ss" during a take. Below the LOW banner when both show. | |
+| **REC** pill | A training-data recording session is open: red pill where the view title is, "REC ready" between takes, "REC mm:ss" during a take. Below the LOW banner when both show. | |
 
 To protect the AMOLED from burn-in, the level content shifts by up to 4 px
 on a 3x3 grid every 3 minutes.
@@ -162,10 +165,10 @@ on a 3x3 grid every 3 minutes.
 The app can record the raw sensor and both microphones for the
 [training data](Training-Data). The device only shows it:
 
-- While a session is open, a red **REC** pill covers the mode title:
+- While a session is open, a red **REC** pill covers the view title:
   "REC ready" between takes, "REC mm:ss" (the take's time) during a take.
   The level keeps working underneath.
-- During a take the screen ignores touches (no zero, no mode change, no
+- During a take the screen ignores touches (no zero, no
   settings), because each touch is written into the recording instead.
   **Hold the pill for 2 s** to stop the take on the device. As "REC ready"
   the pill is only a label; touches go to the screen beneath it.
@@ -192,7 +195,6 @@ round panel.
 |---|---|---|
 | Tolerance (green) | Green band | 0.05° steps below 1°, 0.25° above |
 | Near band (amber) | Amber band | 0.25° steps up to 5°, 1° above |
-| Target angle | Target for angle mode | 1° |
 | Brightness | Screen brightness when active | 10 % |
 | Dim after | Idle time before dimming | 5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 300, 600 s |
 | Sleep after | Idle time before deep sleep (never below *Dim after*) | 15 s ... 3600 s presets |

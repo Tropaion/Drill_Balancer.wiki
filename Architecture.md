@@ -26,7 +26,7 @@ All under `firmware/components/`, plus `firmware/main/`.
 
 | Component | Files | Job | Host-tested |
 |---|---|---|---|
-| `level` | `level_math.c`, `fusion.c`, `level.c`, `accel_cal.c`, `vibration.c`, `turn.c`, `lpf.c` | Vectors and quaternions; Mahony fusion with gyro bias learning; level modes, zero, tolerance bands, mount-calibration fit; six-position accelerometer calibration; running-motor (vibration) detector; turn detector for the power policy; the software stand-in for the chip's LPFs under the recording profiles | yes (pure C) |
+| `level` | `level_math.c`, `fusion.c`, `level.c`, `accel_cal.c`, `vibration.c`, `turn.c`, `lpf.c` | Vectors and quaternions; Mahony fusion with gyro bias learning; the view (crosshair or bubble), zero, tolerance bands, mount-calibration fit; six-position accelerometer calibration; running-motor (vibration) detector; turn detector for the power policy; the software stand-in for the chip's LPFs under the recording profiles | yes (pure C) |
 | `app_core` | `app_state.c` | The shared state snapshot (including the `vibrating` flag), the command queue, the activity timestamp, the common millisecond clock | |
 | `settings` | `settings.c`, `settings_store.c` | Defaults, validation, JSON form (cJSON); NVS storage with version and CRC | `settings.c` |
 | `board` | `pmu.cpp`, `pmu_events.c` | AXP2101 setup (charger, fuel gauge, PWR key, IRQs), status and event polling, rails off before sleep | `pmu_events.c` (register decoding) |
@@ -104,7 +104,7 @@ The recorder's stacks are measured on the board (bring-up step 26): `rec` about 
 - Each producer has one setter in `app_state`; every consumer gets a consistent copy.
 - Every settings writer goes through `settings_update()` (read-modify-write under a mutex). Every store posts `APP_CMD_SETTINGS_CHANGED`, and the control task then reloads everything derived from the settings. That reload is the only way a setting reaches the sensor task.
 
-Commands (`app_cmd_id_t`): ZERO, CLEAR_ZERO, SET_MODE, NEXT_MODE (±1), MOUNT_CAL_START/FINISH, ACCEL_CAL_START/FINISH, CAL_CANCEL, SETTINGS_CHANGED, SLEEP, POWER_OFF, REBOOT, FACTORY_RESET. A calibration start carries `APP_CMD_ARG_FROM_BLE` when it came over BLE, so it can be cancelled when that link drops.
+Commands (`app_cmd_id_t`): ZERO, CLEAR_ZERO, MOUNT_CAL_START/FINISH, ACCEL_CAL_START/FINISH, CAL_CANCEL, SETTINGS_CHANGED, SLEEP, POWER_OFF, REBOOT, FACTORY_RESET. A calibration start carries `APP_CMD_ARG_FROM_BLE` when it came over BLE, so it can be cancelled when that link drops.
 
 ## Data flow
 
@@ -120,7 +120,7 @@ flowchart LR
   UI -->|commands| Q[[command queue]]
   BLE -->|commands, config| Q
   Q --> CT
-  CT -->|zero, mode, cal,<br/>settings reload| ST
+  CT -->|zero, cal,<br/>settings reload| ST
 ```
 
 Step by step:
@@ -129,7 +129,7 @@ Step by step:
 2. **Read.** Every 20 ms the sensor task reads up to 64 samples. About 14 % of the samples are lost while the FIFO is in read mode. The board's TIMESTAMP registers read 0, so a gap cannot be seen or filled in; fusion instead shares the time since the last batch among the batch's samples (`imu_batch_step()`), which keeps rotations the right size. On a chip whose TIMESTAMP counts, as in the simulator, lost samples are found with it and filled in by interpolation, and the sample rate is measured against `esp_timer` (2 s baseline; accepted within 10 % of nominal).
 3. **Calibrate.** If a sensor calibration is stored, each accelerometer sample is corrected: `(raw - bias) * scale` per axis.
 4. **Fuse.** Every sample goes through the Mahony filter. See [Angle math](#angle-math).
-5. **Level reading.** Once per batch, `level_compute()` turns the orientation into elevation, yaw, bubble and deviation for the current mode, plus the status (on target, near, off).
+5. **Level reading.** Once per batch, `level_compute()` turns the orientation into elevation, yaw, bubble and deviation for the current view, plus the status (on target, near, off).
 6. **Publish.** The reading goes into the `app_state` snapshot with the `imu_ok`, `still` and `vibrating` flags.
 7. **Activity.** Every raw accelerometer sample also goes into the vibration detector (`vibration.c`: a 6 Hz high-pass, then 0.5 s windows that are shaking when at least half their samples exceed 0.05 g; 3 shaking windows read RUNNING, 4 calm ones QUIET). Every bias-corrected gyro sample goes into the turn detector (`turn.c`: a 3 Hz 2nd-order low-pass, which keeps rotation sustained over a tenth of a second or more and averages out the motor's vibration). If its rate exceeds 0.3 rad/s anywhere in a batch, the task notes activity, whatever the accelerometer reads. The filter restarts at rest with the fusion (start-up, IMU restart), so the first samples of motor noise are no turn. `vibrating` (RUNNING) goes to the power FSM, which counts it as activity for at most 3 min after the last noted activity (see [Power and sleep](Power-and-Sleep#vibration-while-drilling)).
 8. **Consumers.** The UI redraws from the snapshot at about 15 Hz. BLE builds an angle packet every 100 ms. See [BLE protocol](BLE-Protocol).
@@ -196,30 +196,34 @@ With `d` = drill axis and `up` = world up expressed in the board frame:
 | Elevation | `asin(d · up)` | bit above horizontal is positive |
 | Heading | `atan2(dw.y, dw.x)` with `dw` = drill axis in the world frame | valid only when `hypot(dw.x, dw.y) >= 0.5`, i.e. the bit within 60° of horizontal |
 | Yaw | heading relative to the zero heading | turned right is positive |
-| Bubble x, y | tilt of `up` from the drill axis along the screen X and Y axes (made perpendicular to `d`) | the bubble moves towards the higher side, for floor and ceiling alike |
+| Bubble x, y | tilt of `up` from the board's own face (`-Z`) along the screen X and Y axes; the mount calibration is not applied | the bubble moves towards the higher side, for floor and ceiling alike |
 
-### Modes
+### Views
 
-| Mode | Value | Use | Deviation judged against `tol` / `near` |
+`level_t` keeps one view, picked from the absolute elevation of the drill axis (gravity alone, so it needs no zero and does not drift): the bubble from 55°, the crosshair below 35°, and in between the view it had. At boot, with no view yet, 45° is the limit. With no fresh IMU reading the view stays. The 20° gap keeps the view from flickering near 45° or while drilling with vibration. The view is the `mode` field of the reading and of the angle packet.
+
+| View | `mode` value | Use | Deviation judged against `tol` / `near` |
 |---|---|---|---|
-| WALL | 0 | Horizontal hole: elevation plus relative yaw | elevation |
-| FLOOR | 1 | Vertical hole in floor or ceiling: 2D bubble | `hypot(bubble_x, bubble_y)` |
-| ANGLE | 2 | Hole at a set angle | elevation - `target` |
+| WALL (crosshair) | 0 | Horizontal hole: elevation plus relative yaw, along the drill axis with the mount calibration | elevation |
+| LEVEL (bubble) | 1 | Vertical hole in floor or ceiling, or a surface: 2D bubble on the board's face | `hypot(bubble_x, bubble_y)` |
+| (ANGLE) | 2 | The removed angle mode: reserved, never sent | |
+
+The reserved value 2 stays because the dataset code in `dbrec.py` checks the enum. The stored settings keep two unused fields (the old mode and target) so that an OTA rollback to older firmware keeps the settings and both calibrations.
 
 Status: `|deviation| <= tol` is ON_TARGET (green), `<= near` is NEAR (amber), otherwise OFF (white).
 
 ### Zero
 
-`level_zero()` captures the current elevation, heading and bubble x/y. After that the readings are relative to them.
+`level_zero()` captures the current elevation and heading. After that the wall view's elevation and yaw are relative to them. It only works in the wall view: while the bubble shows, the control task drops the command and the BLE service refuses it with `0x8B`. The bubble is never relative to a zero.
 
 - **Yaw** is only valid when a zero is set *and* it was taken with a valid heading (bit not near vertical) *and* the bit is now within 60° of horizontal.
 - **Stale:** `yaw_stale` is set once more than `stale_s` has passed since the zero.
 - **Cleared by:**
-  - a mode change between FLOOR and WALL/ANGLE (a zero from one family is about 90° off in the other; WALL and ANGLE share their zero);
   - a new drill axis (mount calibration);
   - a new sensor calibration;
   - *Clear zero* or a factory reset.
-- **Heading reset:** after an IMU re-init the fusion restarts at yaw 0. The elevation and bubble zeros stay (they are gravity based), but yaw reads invalid until the next zero.
+- **Kept across the bubble view:** a trip to the bubble view (laying the drill down) does not clear the zero. It applies again when the crosshair returns, and the stale rule counts from the zero as before.
+- **Heading reset:** after an IMU re-init the fusion restarts at yaw 0. The elevation zero stays (it is gravity based), but yaw reads invalid until the next zero.
 - **RAM only:** the zero is not stored, so a reboot or a wake from deep sleep loses it.
 
 ### Calibrations
@@ -314,7 +318,7 @@ flowchart LR
 
 - `DrillBalancerApp` creates one scanner, one last-device store and one `BleDeviceSession` per process, so a rotation keeps the link. It also holds the recorder (`RecordingController`, `RecordingStore`, the auto-labeler) and the upload queue, so a take outlives its screens and a BLE drop.
 - BLE runs on a dedicated handler thread. Nordic's log tag is `DrillBalancerBle`.
-- `PairingGate` wraps every protected action (settings save, mode tab, zero, calibrations, power commands, OTA). If the link is not bonded, or the device answers with an auth error, the action waits on the pairing screen and runs again after pairing.
+- `PairingGate` wraps every protected action (settings save, zero, calibrations, power commands, OTA). If the link is not bonded, or the device answers with an auth error, the action waits on the pairing screen and runs again after pairing.
 - Reconnect backoff: 1, 2, 4, 8, 15 s (`ReconnectPolicy`); after a reboot or a firmware update the first attempt waits 3 s more. Drops that a retry cannot fix (sleep, power off, factory reset, `ble` switched off, Bluetooth off on the phone, wrong device) are not retried.
 - The theme is dark only and uses the device's palette (green `#00E676`, amber `#FFB300`, red `#FF5252`, blue `#448AFF`, grey `#9E9E9E`).
 - `FakeDeviceSession` exists only in the test sources; ViewModel tests run against it.

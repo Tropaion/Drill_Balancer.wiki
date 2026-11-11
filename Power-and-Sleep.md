@@ -166,7 +166,7 @@ AXP2101 instead.
 Move the device. The IMU raises INT2, the ESP32 wakes, logs "Woke up by
 motion" and does a **full boot**. That means:
 
-- the mode is kept (it is stored in the settings);
+- the view is picked again at start-up from how the board sits;
 - calibrations and settings are kept;
 - the **zero is lost** (it lives in RAM only);
 - the phone has to reconnect. After a sleep command from the

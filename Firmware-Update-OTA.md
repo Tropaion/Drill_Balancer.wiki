@@ -11,6 +11,12 @@ The DrillBalancer updates its firmware over BLE. You can send an image from the 
 3. The device checks size, SHA-256 and the app descriptor, sets the new boot partition and reboots.
 4. The new image runs a self-test. If it passes, the image is confirmed. If not, the bootloader goes back to the old image.
 
+> **Update order for the one-level-screen firmware:** install the new
+> [Android app](Android-App) first, then update the firmware from it. An older
+> app can't connect to the new firmware, because it requires the `mode` and
+> `target` settings. The stored settings and both calibrations survive the
+> update, and an automatic rollback keeps them too.
+
 ## Flash layout
 
 From `firmware/partitions.csv`:
