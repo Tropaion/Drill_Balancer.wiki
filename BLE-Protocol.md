@@ -231,7 +231,7 @@ The `db_client.py cmd` names are: `zero`, `clear-zero`, `mount-cal-start`, `moun
 
 rec_ctrl also answers `0x84` (unknown op), `0x85` (an argument out of range, a MARK text with control characters or broken UTF-8) and `0x86` (the recorder did not take it in time; it is then not carried out, not even later). The answer normally comes within milliseconds: the soft-AP comes up and goes down in the background, rec_state says when.
 
-Note for Android clients: Android's `GATT_*` constants for `0x80..0x8B` have other meanings (`0x88..0x8B` are GATT_PENDING, GATT_AUTH_FAIL, GATT_MORE and GATT_INVALID_CFG). The app trusts `0x80..0x83` only on config writes, `0x84..0x86` and `0x8B` only on commands, `0x87` only on OTA, and maps `0x88..0x8A` on rec_ctrl writes before any rule for its own stack's codes.
+Note for Android clients: Android's `GATT_*` constants for `0x80..0x8B` have other meanings (`0x88..0x8B` are GATT_PENDING, GATT_AUTH_FAIL, GATT_MORE and GATT_INVALID_CFG). The app trusts `0x80..0x83` only on config writes, `0x84`, `0x86` and `0x8B` only on commands (not `0x85`, which is Android's GATT_ERROR), `0x87` only on OTA, and maps `0x88..0x8A` on rec_ctrl writes before any rule for its own stack's codes.
 
 ## Recorder
 

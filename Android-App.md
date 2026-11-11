@@ -160,6 +160,9 @@ The device picks the view from how it sits; the app only follows it.
 - A title, **Wall** or **Level**, shows the view in use. It is hidden until
   the first reading has arrived. Firmware from before the one level screen
   can still report its angle mode; the app shows that as the wall view.
+  Until the firmware is updated, a device left in angle mode still judges
+  (colours) against its old target: swipe to WALL on the device, or update
+  the firmware.
 - **Zero** and **Clear zero** buttons. Zero works in the wall view only: it
   is greyed out while the level view shows the bubble (the device would
   refuse it with error `0x8B`). Clear zero is enabled only when a zero is
