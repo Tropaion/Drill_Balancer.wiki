@@ -418,5 +418,8 @@ Offline, nothing shows.
 - **App:** *Connect* and *Device* show "App x.y.z available". *Download* opens
   Android's installer, which asks first. The first time, Android sends you to
   *Install unknown apps* for this app. Debug builds never show this notice.
+- **What's new:** both notices have *What's new*, which shows the release's
+  notes: headings, bullets and paragraphs as plain text, without links. One
+  release carries the firmware and the app, so both show the same notes.
 - *Dismiss* hides that version until a newer one is out. Nothing starts
   without a tap, and nothing interrupts a recording session.
