@@ -97,13 +97,29 @@ bash -c 'cd firmware && . ~/esp/v5.5.1/esp-idf/export.sh >/dev/null 2>&1 && idf.
 - Leave the monitor with `Ctrl+]`.
 - UART0 only goes to the expansion header. The console is on USB.
 
+**Installing a release instead of building.** Each
+[release](https://github.com/Tropaion/Drill_Balancer/releases) has the
+firmware image `drillbalancer-<version>.bin`. On a board that already runs
+DrillBalancer firmware, esptool (part of ESP-IDF, or `pip install esptool`)
+installs it without a build:
+
+```sh
+esptool.py --chip esp32s3 -p /dev/ttyACM0 erase_region 0xf000 0x2000
+esptool.py --chip esp32s3 -p /dev/ttyACM0 write_flash 0x20000 drillbalancer-0.2.1.bin
+```
+
+The first command clears otadata, so the board starts the first OTA slot
+even if an update over BLE had moved it to the second. Settings and
+calibrations stay. A new board needs the full `idf.py flash` once, because
+the release image has no bootloader or partition table.
+
 ## 6. First boot
 
 The boot log should contain these lines (log prefixes and other lines left
 out), with no I2C errors:
 
 ```text
-DrillBalancer v0.1.0
+DrillBalancer v0.2.1
 battery absent ... VBUS on ...        (the PMU line, with USB and no battery)
 QMI8658 6DOF 448.4 Hz, +-4 g, +-2048 dps, profile LEVEL, FIFO stream
 boot done (cold start)

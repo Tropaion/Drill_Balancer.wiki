@@ -2,7 +2,7 @@
 
 The DrillBalancer updates its firmware over BLE. You can send an image from the [Android app](Android-App) or from the PC client `db_client.py`. The first flash, and any recovery, goes over USB-C instead (see [Getting started](Getting-Started)).
 
-> Status: the protocol is host-tested (`test_ota_proto`, 38 cases). The app's `OtaClientTest` and `FakeOtaDeviceTest` and the Python client's `test_db_client` test the senders against simulated devices. The [simulator](Simulator) accepts a real `drillbalancer.bin` end to end. **No OTA has run on the real board yet.** Throughput, buffer behaviour during flash erase and the rollback path are still to be checked (steps 24 and 25 of [Hardware bring-up](Hardware-Bring-Up)).
+> Status: the protocol is host-tested (`test_ota_proto`, 38 cases). The app's `OtaClientTest` and `FakeOtaDeviceTest` and the Python client's `test_db_client` test the senders against simulated devices. The [simulator](Simulator) accepts a real `drillbalancer.bin` end to end. An OTA from the app ran on the real board (2026-11-13): 1.6 MB in 18 s, no NACK, no resend (step 24 of [Hardware bring-up](Hardware-Bring-Up)). A rollback after a failed self-test is still to be checked (step 25).
 
 ## In short
 
@@ -210,7 +210,7 @@ flowchart TD
 - The reboot goes through the control task, which first saves a settings edit still waiting for its debounce. A 5 s backstop restarts the device if that does not happen.
 - The self-test runs at the end of the boot sequence, only when the running image is pending verification. A failed display is not retried; the IMU and PMU checks are retried so a single I2C error at boot does not roll back a good image.
 - A pass logs `image confirmed`. A fail logs `self-test failed, rolling back` and returns to the previous image.
-- The check runs only for an image in the `PENDING_VERIFY` state, which is what an OTA update leaves behind. An image flashed with `idf.py flash` is not expected to be in that state, so it boots without the self-test (to be confirmed on the board).
+- The check runs only for an image in the `PENDING_VERIFY` state, which is what an OTA update leaves behind. An image flashed over USB is not in that state, so it boots without the self-test (seen on the board).
 - The simulator does not simulate the self-test and rollback. On the real board this is step 25 of [Hardware bring-up](Hardware-Bring-Up).
 
 Right before FINISH is written the app expects the link to close for the reboot into the new firmware (a reconnect after the boot time) and to clear its GATT cache then, since the GATT table may change between versions. Both belong to that link only: a drop before FINISH is a plain link loss, and nothing carries over to the next link. They stay when the answer to FINISH is lost. A FINISH the device rejected, or that certainly did not reach it, undoes both at once and puts the link back to normal (OTA indications off, balanced connection priority). If the link is still up 15 s after the update ended, the device did not reboot: it restarts at most 8 s after FINISH (3 s without a confirmed reply, plus the 5 s backstop if the control task is busy), and the phone notices the silent link after the 5 s supervision timeout. The app then undoes both and puts that link back to normal too. A new update on the same link takes it over: it drops what the last one expected and puts the link back to normal even if it fails to start. Expectations of one link stack: a command that fails meanwhile (a Reboot the device answers BUSY) takes back only its own.
@@ -219,6 +219,7 @@ Right before FINISH is written the app expects the link to close for the reboot 
 
 | Symptom | Likely cause |
 |---|---|
+| "The device stopped acknowledging" right after the start, with firmware 0.1.0 or 0.2.0 | Those versions never notice the phone's confirmation of their first reply and hold back every later one. Install 0.2.1 or later over USB once ([Getting started](Getting-Started)); updates over BLE work from then on. |
 | START fails with FLASH_ERROR right after an update | The new image is not confirmed yet. Wait for the self-test (up to about 5 s after boot) and try again. |
 | NACK FLASH_ERROR early in the transfer | The image is for another project, or has no app descriptor. |
 | START fails with FLASH_ERROR while recording or calibrating | OTA, a calibration and a recording session exclude each other. Finish the session ([Training data](Training-Data)) or the calibration first. |

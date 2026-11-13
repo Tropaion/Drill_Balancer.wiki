@@ -184,9 +184,11 @@ turns it into a recording. See [BLE protocol](BLE-Protocol#recorder).
 ## Updates
 
 **How do I update the firmware?**
-Over USB with `idf.py flash` ([Getting started](Getting-Started)), or over
-BLE from the app or `db_client.py`
-([Firmware update (OTA)](Firmware-Update-OTA)).
+Over USB with `idf.py flash` or with a release image and esptool
+([Getting started](Getting-Started)), or over BLE from the app or
+`db_client.py` ([Firmware update (OTA)](Firmware-Update-OTA)). Firmware 0.1.0
+and 0.2.0 can't take an update over BLE: install 0.2.1 or later over USB
+once.
 
 **What if an update goes wrong?**
 The image is checked (size, SHA-256, project name) before it is made

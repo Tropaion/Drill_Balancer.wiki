@@ -16,7 +16,7 @@ How the firmware and the Android app are built: components, tasks, data flow, th
 | Other dependencies | XPowersLib v0.3.3 (git), `esp_codec_dev` 1.5.11 (the ES7210; comes with the board support), cJSON and mbedtls from ESP-IDF |
 | Wi-Fi | soft-AP and lwIP, only while a recording session is open |
 | Chip | ESP32-S3R8, 240 MHz, 16 MB flash (QIO), 8 MB octal PSRAM at 80 MHz |
-| Version | `PROJECT_VER`, read from the repository's `VERSION` file (0.2.0); project name `drillbalancer` |
+| Version | `PROJECT_VER`, read from the repository's `VERSION` file (0.2.1); project name `drillbalancer` |
 
 The board's parts and pins are on [Hardware](Hardware).
 

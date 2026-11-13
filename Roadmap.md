@@ -5,13 +5,13 @@ Where the project stands, what comes next, and ideas for later.
 ## Current status
 
 - **The firmware runs on the board** (since 2026-10-29) together with the app on a real phone: display and touch, the level screens, the BOOT key, pairing, live values, settings and the battery readout. Hardware bring-up is in progress.
-- The firmware (version 0.1.0) builds and passes its host tests (20 suites, 442 cases); the UI preview renders 34 screens with 88 checks.
-- The Android app (version 0.1.0) passes its JVM tests (801 in the last local run, including 106 screenshot tests; 6 opt-in tests skipped).
-- The PC [simulator](Simulator) runs the firmware's own logic and passes its 170 tests; the Python BLE client passes 20, the dataset tools (`dbdata`) 207.
+- The firmware (version 0.2.1) builds and passes its host tests (20 suites, 444 cases); the UI preview renders 34 screens with 88 checks.
+- The Android app (version 0.2.1) passes its JVM tests (819 in the last local run, including 108 screenshot tests; 6 opt-in tests skipped).
+- The PC [simulator](Simulator) runs the firmware's own logic and passes its 172 tests; the Python BLE client passes 20, the dataset tools (`dbdata`) 207.
 - The app's level part has been tested end to end on a real phone against the simulator: scan, pairing, live values, settings and their conflicts, both calibrations, OTA (about 100 KiB/s at MTU 517; the board uses 247) and the fault cases. The bugs it found are fixed.
 - The [training-data recorder](Training-Data) is written in the firmware, the simulator, the app and the dataset tools. It ran end to end against the simulator: record (the app's engine in a JVM test), then auto-label, review and upload to a private data repo in the Android emulator. It also ran on the real board with a real phone (2026-11-09): BLE control, the soft-AP join, takes streamed at about 72 kB/s with no lost records. The review and upload of board takes are next.
 - CI on GitHub Actions runs on every push: firmware host tests and UI preview, the firmware build, the simulator tests, the simulator's OTA of the built image, the dataset tools, the BLE client, the CI scripts' own tests and the app (tests, lint, screenshots).
-- A version tag publishes the firmware image and a signed APK as a GitHub release, with hand-written notes, and the app offers both updates and shows the notes.
+- A version tag publishes the firmware image and a signed APK as a GitHub release, with hand-written notes, and the app offers both updates and shows the notes. The current release is 0.2.1, the first whose firmware takes updates over BLE on the board (1.6 MB in 18 s).
 
 <p>
 <img src="https://raw.githubusercontent.com/Tropaion/Drill_Balancer/main/docs/images/device-overview.png" width="720" alt="Device UI preview renders">
