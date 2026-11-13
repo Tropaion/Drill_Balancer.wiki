@@ -89,8 +89,8 @@ Also compare the screen with the preview renders on [Using the device](Using-the
 | Step | Check | Code |
 |---|---|---|
 | 23. Pairing and link policy | Pair with `db_client.py pair`: the passkey shows on the screen. Run `stream`, `get-config`, `set-config`. A factory reset (`cmd factory-reset --yes`) drops the link and the PC must pair again. A scanner app that connects and does nothing is dropped after 60 s, and the device still goes to sleep. Repeated pairing: forget the device on the phone and pair again; a cancelled or wrong passkey must only cost another pairing (NimBLE deletes the old bond before the new pairing has succeeded). | `components/ble/src/ble_service.c` |
-| 24. OTA throughput | A full OTA without NACKs or resends while flash sectors are erased (do the NimBLE ACL/msys buffers absorb 32 chunks in flight?). Note the KB/s. | `ble_service.c` |
-| 25. Rollback | OTA a good image: it confirms itself (`image confirmed`) and survives a reboot. Then OTA an image whose self-test fails on purpose: it rolls back after about 5 s (IMU and PMU checks are retried that long). | `main/app_main.c` |
+| 24. OTA throughput | A full OTA without NACKs or resends while flash sectors are erased (do the NimBLE ACL/msys buffers absorb 32 chunks in flight?). Note the KB/s. Done on the board: 1.6 MB in 18 s (about 90 KB/s), no NACK, no resend. The first try stalled after START until NimBLE's GATT client was built in, because only it handles the phone's confirmation of an indication (`sdkconfig.d/ble.defaults`). | `ble_service.c` |
+| 25. Rollback | OTA a good image: it confirms itself (`image confirmed`; seen on the board after the OTA in step 24) and survives a reboot. Then OTA an image whose self-test fails on purpose: it rolls back after about 5 s (IMU and PMU checks are retried that long). | `main/app_main.c` |
 | 26. Stack high-water marks | `uxTaskGetStackHighWaterMark()` for the NimBLE host task (6144 B) after a config write and a full OTA; the sensor task (4096 B) after a sensor calibration and an IMU re-init; the control task (6144 B) after a calibration finish and a factory reset; the recorder's `rec` (6144 B), `rec_tx` (4096 B) and `rec_mic` (4096 B): done on the board after a session with takes and a close (about 4.5, 2.9 and 2.5 KB); still open: `rec_tx` after a long take with retransmits. | `ble_service.c`, `main/sensor_task.c`, `main/control.c`, `components/recorder/src/recorder.c` |
 
 See [BLE protocol](BLE-Protocol) and [Firmware update (OTA)](Firmware-Update-OTA).
@@ -175,8 +175,7 @@ grep -rn "TODO(hw)" firmware/components firmware/main
 | ui | `components/ui/src/ui_priv.h` | visible circle r = 233 | 22 |
 | ui | `components/ui/src/ui_logic.c` | calibration tile labels | 11 |
 | ui | `ui_logic.c` | bubble direction | 11 |
-| ble | `components/ble/src/ble_service.c` | ACL/msys buffers during OTA | 24 |
-| ble | `ble_service.c` | repeated pairing | 23 |
+| ble | `components/ble/src/ble_service.c` | repeated pairing | 23 |
 | ble | `ble_service.c` | host task stack high-water mark | 26 |
 | recorder | `components/recorder/include/rec_stream.h` | MIC1 is the left I2S channel | 27 |
 | recorder | `components/recorder/src/rec_audio.c` | microphone mask and gain defaults | 27 |
@@ -216,7 +215,7 @@ Rows with a result are measured on the board. Copy the table into an issue or th
 | Move right after the motor stops | release the trigger, move straight to the next hole | the move counts (no dim 3 min + `dim_s` later) | to be checked |
 | Long hole | 60 s hole, drill held still | screen stays bright | to be checked |
 | Sleep after put-away | in a running vehicle; on a drive with turns | steady: within 3 min + `sleep_s`; with turns: note whether and when it sleeps; note how often WoM wakes it | to be checked |
-| OTA throughput | full image, MTU 247, 2M PHY if negotiated | | to be measured |
+| OTA throughput | full image, MTU 247, 2M PHY if negotiated | | about 90 KB/s (1.6 MB in 18 s), Android 16 phone, 2M PHY, 15 ms interval |
 | Stack high-water marks | NimBLE host, sensor, control, rec, rec_tx, rec_mic | above zero with margin | recorder: rec 4.5 KB of 6 KB, rec_tx 2.9 of 4 KB, rec_mic 2.5 of 4 KB; NimBLE, sensor, control to be measured |
 | Microphone level | running drill, wood and masonry, 0-18 dB gain | no clipping, headroom | to be measured |
 | Audio rate | 5 min take | within 0.1 % of 16 000 Hz, no DMA overflows | to be measured |
