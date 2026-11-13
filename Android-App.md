@@ -6,7 +6,7 @@ Bluetooth LE. It also records [training data](Training-Data) from the
 device over the device's own Wi-Fi, labels it, and uploads it to your
 private GitHub data repo. Source: `app/` (Kotlin, Jetpack Compose with
 Material 3, Nordic Android-BLE-Library, WorkManager). Package
-`dev.drillbalancer`, version 0.1.0.
+`dev.drillbalancer`, version 0.2.0.
 
 > **Status:** the app runs on a real phone with the board: pairing, live
 > values, settings and recording sessions. It passes its JVM tests (unit,
