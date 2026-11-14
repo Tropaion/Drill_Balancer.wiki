@@ -298,7 +298,10 @@ again after the app has reconnected. Protocol,
 checks and rollback: [Firmware update (OTA)](Firmware-Update-OTA).
 
 **Update order for the one-level-screen firmware.** Install the new app
-first, then update the firmware over the air from it. An older app can't
+first, then the new firmware. Firmware 0.1.0 and 0.2.0 can't take an update
+over the air, so install 0.2.1 or later over USB once
+([Getting started](Getting-Started)); later updates go over the air from
+the app. An older app can't
 connect to the new firmware: it requires the `mode` and `target` settings,
 which the firmware no longer sends. The new app works with the old firmware
 until it is updated.

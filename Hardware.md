@@ -166,7 +166,8 @@ in [Hardware bring-up](Hardware-Bring-Up).
 - Sleep current with ALDO1, touch sleep and display sleep; power-off current.
 - The visible circle of the panel (radius 233 px assumed) and touch
   alignment at the edge.
-- BLE pairing, OTA throughput and rollback on the real radio.
+- The rollback when a new image fails its self-test (BLE pairing and OTA
+  throughput work on the board).
 
 ## Related pages
 

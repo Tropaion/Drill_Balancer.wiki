@@ -71,7 +71,6 @@ Then measure and write down (see the [record table](Hardware-Bring-Up#measuremen
 - accuracy against a spirit level at 0° and 90° after a mount calibration (target: error at most 0.2°);
 - steadiness with the drill held still and the motor at full speed (target: the reading stays within ±0.3°);
 - the vibration detector's duty (the drill held still at least 0.8, handling and the bench at most 0.2), the turn detector (the drill held still while it runs stays below 0.3 rad/s, carrying and repositioning it passes), that a move straight after the motor stops counts, and that a device put away in a running vehicle sleeps within 3 min + `sleep_s` (and how it behaves on a drive with turns);
-- OTA throughput over the real radio;
 - stack high-water marks of the sensor, control and NimBLE tasks;
 - for the recorder: microphone order, gain and clipping on a running drill, the IMU-audio offset (tap test), the stream's throughput at 1, 5 and 10 m and BLE next to the soft-AP, current and heat while recording.
 
